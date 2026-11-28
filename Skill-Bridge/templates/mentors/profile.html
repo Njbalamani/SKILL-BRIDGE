@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Mentor Profile · SkillBridge{% endblock %}
+{% block breadcrumb %}Mentor Profile{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Mentor Profile</h1><p>Maintain the details shown to students and used for guidance matching.</p></div>
+  <a class="btn btn-secondary" href="{% url 'mentors:students' %}">My students</a>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Edit profile</div><div class="card-sub">Saved directly to your mentor record</div></div></div>
+    <form method="post" action="{% url 'mentors:profile' %}">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+      {% endfor %}
+      <button class="btn btn-primary btn-block" type="submit">Save profile</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Current profile</div><div class="card-sub">{{ profile.user.full_name }} · {{ profile.user.email }}</div></div><span class="badge blue">Mentor</span></div>
+    <div class="list-item"><span class="small muted">Title</span><span class="bold">{{ profile.title|default:"—" }}</span></div>
+    <div class="list-item"><span class="small muted">Organisation</span><span>{{ profile.organisation|default:"—" }}</span></div>
+    <div class="list-item"><span class="small muted">Experience</span><span>{{ profile.years_experience }} year(s)</span></div>
+    <div class="list-item"><span class="small muted">Availability</span><span>{{ profile.availability|default:"—" }}</span></div>
+    <div class="list-item"><span class="small muted">Capacity</span><span>{{ profile.max_students }} student(s)</span></div>
+    <div class="list-item"><span class="small muted">Expertise</span></div>
+    <div class="flex gap-8 wrap mb-12">
+      {% for skill in profile.expertise.all %}<span class="badge">{{ skill.name }}</span>{% empty %}<span class="small muted">No expertise recorded.</span>{% endfor %}
+    </div>
+    <div class="small muted">{{ profile.bio|linebreaksbr|default:"No biography recorded." }}</div>
+  </div>
+</div>
+{% endblock %}

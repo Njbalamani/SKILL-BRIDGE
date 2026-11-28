@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Placement Analytics · SkillBridge{% endblock %}
+{% block breadcrumb %}Placement Analytics{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Placement Analytics</h1><p>Aggregates calculated from student, application and assessment records.</p></div>
+  <div class="flex gap-8 wrap">
+    <a class="btn btn-secondary" href="{% url 'placements:students' %}">Student records</a>
+    <a class="btn btn-secondary" href="{% url 'placements:reports' %}">Reports</a>
+  </div>
+</div>
+
+<div class="grid grid-4 mb-20">
+  <div class="card stat-card"><div class="stat-label">Total students</div><div class="stat-value">{{ stats.total_students|default:0 }}</div><div class="stat-hint">Profiles in the database</div></div>
+  <div class="card stat-card"><div class="stat-label">Eligible students</div><div class="stat-value">{{ stats.eligible_students|default:0 }}</div><div class="stat-hint">Eligibility records marked eligible</div></div>
+  <div class="card stat-card"><div class="stat-label">Placed students</div><div class="stat-value">{{ stats.placed_students|default:0 }}</div><div class="stat-hint">Selected applications</div></div>
+  <div class="card stat-card"><div class="stat-label">Placement rate</div><div class="stat-value">{{ stats.placement_rate|default:0 }}%</div><div class="stat-hint">Placed over total students</div></div>
+  <div class="card stat-card"><div class="stat-label">Active jobs</div><div class="stat-value">{{ stats.active_jobs|default:0 }}</div><div class="stat-hint">Live job postings</div></div>
+  <div class="card stat-card"><div class="stat-label">Active internships</div><div class="stat-value">{{ stats.active_internships|default:0 }}</div><div class="stat-hint">Live internship postings</div></div>
+  <div class="card stat-card"><div class="stat-label">Total applications</div><div class="stat-value">{{ stats.total_applications|default:0 }}</div><div class="stat-hint">Recorded applications</div></div>
+  <div class="card stat-card"><div class="stat-label">Assessment average</div><div class="stat-value">{{ stats.average_assessment|default:0 }}</div><div class="stat-hint">Completed attempts</div></div>
+</div>
+
+<div class="grid grid-2 mb-20">
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Students by department</div><div class="card-sub">Counts grouped from student profiles</div></div><span class="badge">Bar</span></div>
+    {% if stats.by_department %}
+      <div class="chart-box"><canvas role="img" aria-label="Placement analytics chart" data-chart='{"labels": [{% for row in stats.by_department %}"{{ row.department|default:"Unknown"|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}], "values": [{% for row in stats.by_department %}{{ row.total|default:0 }}{% if not forloop.last %},{% endif %}{% endfor %}]}' data-type="bar" data-gradient="true"></canvas></div>
+    {% else %}
+      <div class="empty"><strong>No department data</strong>Student profiles will populate this chart.</div>
+    {% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Applications by status</div><div class="card-sub">Counts grouped from application records</div></div><span class="badge green">Doughnut</span></div>
+    {% if stats.by_status %}
+      <div class="chart-box"><canvas role="img" aria-label="Placement analytics chart" data-chart='{"labels": [{% for key, total in stats.by_status.items %}"{{ key|capfirst|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}], "values": [{% for key, total in stats.by_status.items %}{{ total|default:0 }}{% if not forloop.last %},{% endif %}{% endfor %}]}' data-type="doughnut"></canvas></div>
+    {% else %}
+      <div class="empty"><strong>No application data</strong>Applications will populate this chart.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-2 mb-20">
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Assessment category averages</div><div class="card-sub">Mean percentage by assessment category</div></div><span class="badge blue">Bar</span></div>
+    {% if stats.by_category %}
+      <div class="chart-box"><canvas role="img" aria-label="Placement analytics chart" data-chart='{"labels": [{% for row in stats.by_category %}"{{ row.assessment__category|default:"Uncategorised"|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}], "values": [{% for row in stats.by_category %}{{ row.average|default:0|floatformat:2 }}{% if not forloop.last %},{% endif %}{% endfor %}]}' data-type="bar"></canvas></div>
+    {% else %}
+      <div class="empty"><strong>No assessment data</strong>Completed attempts will populate this chart.</div>
+    {% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Category breakdown</div><div class="card-sub">Attempts and averages per category</div></div></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Category</th><th>Attempts</th><th>Average</th></tr></thead>
+        <tbody>
+          {% for row in stats.by_category %}<tr><td class="bold">{{ row.assessment__category|default:"Uncategorised" }}</td><td>{{ row.total|default:0 }}</td><td><span class="badge green">{{ row.average|default:0|floatformat:1 }}</span></td></tr>{% empty %}<tr><td colspan="3" class="empty"><strong>No category data</strong>Completed assessments will appear here.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><div class="card-title">Student readiness</div><div class="card-sub">Latest recorded skill gap readiness for each student</div></div><a class="btn btn-secondary btn-sm" href="{% url 'placements:students' %}">Student records</a></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Student</th><th>Department</th><th>CGPA</th><th>Status</th><th>Readiness</th><th></th></tr></thead>
+      <tbody>
+        {% for student in stats.students %}
+          {% with gap=student.skill_gap_analyses.first %}
+            <tr>
+              <td class="bold">{{ student.user.full_name }}</td>
+              <td>{{ student.department|default:"—" }}</td>
+              <td>{{ student.cgpa|default:"—" }}</td>
+              <td><span class="badge {% if student.status == 'placed' %}green{% else %}blue{% endif %}">{{ student.get_status_display }}</span></td>
+              <td>{% if gap %}<span class="badge">{{ gap.readiness_score }}</span>{% else %}—{% endif %}</td>
+              <td><a class="btn btn-secondary btn-sm" href="{% url 'placements:eligibility' student_id=student.id %}">Eligibility</a></td>
+            </tr>
+          {% endwith %}
+        {% empty %}
+          <tr><td colspan="6" class="empty"><strong>No students</strong>Student profiles will appear here.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

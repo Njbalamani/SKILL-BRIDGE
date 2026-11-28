@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Career Roadmap · SkillBridge{% endblock %}
+{% block breadcrumb %}Career Roadmap{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Career Roadmap</h1><p>Generate a week-by-week plan and mark tasks complete as you progress.</p></div>
+  <a class="btn btn-secondary" href="{% url 'students:skill_analysis' %}">Review skill gaps</a>
+</div>
+
+<div class="card mb-20">
+  <div class="card-head"><div><div class="card-title">Generate a roadmap</div><div class="card-sub">Use recorded goals and your available study time</div></div></div>
+  <form method="post" action="{% url 'students:roadmap' %}">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="grid grid-3">
+      {% for field in form %}
+        <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+      {% endfor %}
+    </div>
+    <button class="btn btn-primary" type="submit">Generate roadmap</button>
+  </form>
+</div>
+
+{% if roadmap %}
+  <div class="card mb-20">
+    <div class="card-head">
+      <div><div class="card-title">{{ roadmap.target_role|default:"Target role" }}{% if roadmap.domain %} · {{ roadmap.domain }}{% endif %}</div><div class="card-sub">Started {{ roadmap.start_date|date:"M d, Y"|default:"—" }} · {{ roadmap.get_experience_display|default:"—" }} · {{ roadmap.hours_per_day|default:0 }} h/day · {{ roadmap.duration_weeks|default:0 }} weeks</div></div>
+      <div class="flex gap-8">
+        <span class="badge blue">{{ roadmap.get_status_display|default:"Active" }}</span>
+        {% if roadmap.engine == 'gemini' %}<span class="badge green">Gemini AI</span>{% else %}<span class="badge gray">Rule-based</span>{% endif %}
+      </div>
+    </div>
+    <div class="grid grid-2">
+      <div class="ring-wrap">
+        <div class="ring" style="--p: {{ progress|default:0 }}"><span>{{ progress|default:0 }}%</span></div>
+        <div><div class="bold small">Overall progress</div><div class="tiny muted">Calculated from completed tasks</div></div>
+      </div>
+      <div>
+        <div class="small muted mb-12">Completion across all weeks</div>
+        <div class="progress green"><span style="width: {{ progress|default:0 }}%"></span></div>
+        <p class="small muted mt-20">{{ roadmap.summary|default:"No summary available." }}</p>
+      </div>
+    </div>
+    <form method="post" action="{% url 'students:roadmap_delete' pk=roadmap.pk %}" class="mt-20">{% csrf_token %}<button class="btn btn-danger btn-sm" type="submit" data-confirm="Delete this roadmap and all of its tasks?">Delete roadmap</button></form>
+  </div>
+
+  <div class="card mb-20">
+    <div class="card-head"><div><div class="card-title">Weekly plan</div><div class="card-sub">Toggle a task to save progress automatically</div></div></div>
+    {% for week, tasks in grouped_tasks.items %}
+      <details class="card mb-12" {% if forloop.first %}open{% endif %}>
+        <summary class="card-title">Week {{ week }} <span class="badge">{{ tasks|length }} task(s)</span></summary>
+        <div class="mt-20">
+          {% for task in tasks %}
+            <div class="list-item">
+              <form method="post" action="{% url 'students:toggle_task' pk=task.id %}">
+                {% csrf_token %}
+                <label class="checkbox-row"><input type="checkbox" data-autosubmit {% if task.is_completed %}checked{% endif %}> <span class="small bold {% if task.is_completed %}muted{% endif %}">{{ task.title|default:"Task" }}</span></label>
+              </form>
+              <div class="text-right">
+                <span class="badge {% if task.category == 'project' %}green{% elif task.category == 'interview' %}amber{% elif task.category == 'milestone' %}blue{% else %}gray{% endif %}">{{ task.get_category_display|default:"Task" }}</span>
+                <div class="tiny muted mt-12">{{ task.description|default:"—"|truncatechars:110 }}</div>
+                {% if task.is_completed and task.completed_at %}<div class="tiny muted">Completed {{ task.completed_at|date:"M d, Y H:i" }}</div>{% endif %}
+              </div>
+            </div>
+          {% empty %}
+            <div class="empty"><strong>No tasks for this week</strong>Generate a new roadmap to add tasks.</div>
+          {% endfor %}
+        </div>
+      </details>
+    {% empty %}
+      <div class="empty"><strong>No weekly tasks</strong>This roadmap does not contain any tasks yet.</div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card"><div class="empty"><strong>No roadmap yet</strong>Generate a plan above to start tracking weekly progress.</div></div>
+{% endif %}
+
+<div class="card mt-20">
+  <div class="card-head"><div><div class="card-title">Roadmap history</div><div class="card-sub">Previously generated plans</div></div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Target role</th><th>Domain</th><th>Status</th><th>Weeks</th><th>Engine</th><th></th></tr></thead>
+      <tbody>
+        {% for item in history %}
+          <tr>
+            <td class="bold">{{ item.target_role|default:"—" }}</td>
+            <td>{{ item.domain|default:"—" }}</td>
+            <td><span class="badge {% if item.status == 'completed' %}green{% elif item.status == 'active' %}blue{% else %}gray{% endif %}">{{ item.get_status_display|default:"—" }}</span></td>
+            <td>{{ item.duration_weeks|default:0 }}</td>
+            <td>{% if item.engine == 'gemini' %}<span class="badge green">Gemini</span>{% else %}<span class="badge gray">Fallback</span>{% endif %}</td>
+            <td><a class="btn btn-secondary btn-sm" href="{% url 'students:roadmap_detail' roadmap_id=item.id %}">View</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="empty"><strong>No history</strong>Generated roadmaps will be listed here.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Placement Reports · SkillBridge{% endblock %}
+{% block breadcrumb %}Placement Reports{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Placement Reports</h1><p>Export a snapshot of current placement records.</p></div>
+  <div class="flex gap-8 wrap">
+    <a class="btn btn-primary" href="{% url 'placements:export' fmt='csv' %}">Export CSV</a>
+    <a class="btn btn-secondary" href="{% url 'placements:export' fmt='pdf' %}">Export PDF</a>
+  </div>
+</div>
+
+<div class="alert alert-info">Reports are generated at export time and logged in the audit trail.</div>
+
+<div class="grid grid-4 mb-20">
+  <div class="card stat-card"><div class="stat-label">Students</div><div class="stat-value">{{ stats.total_students|default:0 }}</div><div class="stat-hint">Profiles included</div></div>
+  <div class="card stat-card"><div class="stat-label">Eligible</div><div class="stat-value">{{ stats.eligible_students|default:0 }}</div><div class="stat-hint">Marked eligible</div></div>
+  <div class="card stat-card"><div class="stat-label">Placed</div><div class="stat-value">{{ stats.placed_students|default:0 }}</div><div class="stat-hint">Selected applications</div></div>
+  <div class="card stat-card"><div class="stat-label">Placement rate</div><div class="stat-value">{{ stats.placement_rate|default:0 }}%</div><div class="stat-hint">Placed over total students</div></div>
+  <div class="card stat-card"><div class="stat-label">Applications</div><div class="stat-value">{{ stats.total_applications|default:0 }}</div><div class="stat-hint">Recorded applications</div></div>
+  <div class="card stat-card"><div class="stat-label">Active jobs</div><div class="stat-value">{{ stats.active_jobs|default:0 }}</div><div class="stat-hint">Live postings</div></div>
+  <div class="card stat-card"><div class="stat-label">Active internships</div><div class="stat-value">{{ stats.active_internships|default:0 }}</div><div class="stat-hint">Live postings</div></div>
+  <div class="card stat-card"><div class="stat-label">Assessment average</div><div class="stat-value">{{ stats.average_assessment|default:0 }}</div><div class="stat-hint">Completed attempts</div></div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Status breakdown</div><div class="card-sub">Counts by application status</div></div></div>
+    {% for key, total in stats.by_status.items %}
+      <div class="list-item"><span class="small muted">{{ key|capfirst }}</span><span class="badge blue">{{ total }}</span></div>
+    {% empty %}
+      <div class="empty"><strong>No applications</strong>Application statuses will appear here.</div>
+    {% endfor %}
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Department breakdown</div><div class="card-sub">Student counts by department</div></div></div>
+    {% for row in stats.by_department %}
+      <div class="list-item"><span class="small muted">{{ row.department|default:"Unknown" }}</span><span class="badge">{{ row.total }}</span></div>
+    {% empty %}
+      <div class="empty"><strong>No departments</strong>Student profiles will appear here.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

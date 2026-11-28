@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Assessment Result · SkillBridge{% endblock %}
+{% block breadcrumb %}Assessment Result{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ attempt.assessment.title }}</h1><p>Attempt submitted {{ attempt.submitted_at|date:"M d, Y H:i"|default:"—" }}</p></div>
+  <div class="flex gap-8 wrap">
+    <a class="btn btn-secondary" href="{% url 'assessments:center' %}">Assessment center</a>
+    <a class="btn btn-secondary" href="{% url 'assessments:analytics' %}">Analytics</a>
+  </div>
+</div>
+
+<div class="grid grid-2 mb-20">
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Your score</div><div class="card-sub">Calculated from correct answers and question marks</div></div></div>
+    <div class="ring-wrap">
+      <div class="ring" style="--p: {{ attempt.percentage|floatformat:0 }}"><span>{{ attempt.percentage|floatformat:0 }}%</span></div>
+      <div>
+        <div class="stat-label">Marks secured</div>
+        <div class="stat-value">{{ attempt.score }} / {{ attempt.max_score }}</div>
+        <div class="stat-hint">Passing score {{ attempt.assessment.passing_score }}%</div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Attempt summary</div><div class="card-sub">Recorded result for this assessment</div></div></div>
+    <div class="list-item"><span class="small muted">Result</span><span class="badge {% if attempt.passed %}green{% else %}red{% endif %}">{{ attempt.passed|yesno:'Passed,Not passed' }}</span></div>
+    <div class="list-item"><span class="small muted">Status</span><span class="badge blue">{{ attempt.get_status_display }}</span></div>
+    <div class="list-item"><span class="small muted">Percentage</span><span class="bold">{{ attempt.percentage|floatformat:2 }}%</span></div>
+    <div class="list-item"><span class="small muted">Started</span><span>{{ attempt.started_at|date:"M d, Y H:i" }}</span></div>
+    <div class="list-item"><span class="small muted">Submitted</span><span>{{ attempt.submitted_at|date:"M d, Y H:i"|default:"—" }}</span></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><div class="card-title">Answer review</div><div class="card-sub">Your selections against the correct answers</div></div><span class="badge">{{ answers|length }} reviewed</span></div>
+  {% for answer in answers %}
+    <div class="question-card">
+      <div class="card-head">
+        <div><div class="card-title">Question {{ forloop.counter }}. {{ answer.question.text }}</div><div class="card-sub">{{ answer.question.marks }} mark(s)</div></div>
+        <span class="badge {% if answer.is_correct %}green{% else %}red{% endif %}">{% if answer.is_correct %}Correct{% else %}Incorrect{% endif %}</span>
+      </div>
+      <div class="option {% if answer.is_correct %}correct{% else %}wrong{% endif %}"><span><strong>Your answer:</strong> {{ answer.selected_choice|default:"—" }}</span></div>
+      <div class="option correct"><span><strong>Correct answer:</strong> {{ answer.question.correct_text }}</span></div>
+      {% if answer.question.explanation %}<div class="small muted mt-12">{{ answer.question.explanation }}</div>{% endif %}
+    </div>
+  {% empty %}
+    <div class="empty"><strong>No answers recorded</strong>Answers will appear here after an attempt is submitted.</div>
+  {% endfor %}
+</div>
+{% endblock %}

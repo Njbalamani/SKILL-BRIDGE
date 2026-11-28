@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}My Students · SkillBridge{% endblock %}
+{% block breadcrumb %}My Students{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>My Students</h1><p>Students currently assigned to you and their guidance records.</p></div>
+  <div class="flex gap-8 wrap">
+    <a class="btn btn-secondary" href="{% url 'mentors:profile' %}">Mentor profile</a>
+    <a class="btn btn-secondary" href="{% url 'mentors:my_guidance' %}">Student view</a>
+  </div>
+</div>
+
+<div class="card mb-20">
+  <div class="card-head"><div><div class="card-title">Assign a student</div><div class="card-sub">Use the student profile ID from their record</div></div></div>
+  <form method="post" action="{% url 'mentors:assign' %}">
+    {% csrf_token %}
+    <div class="grid grid-3">
+      <div class="field">
+        <label for="student_id">Student profile ID</label>
+        <input type="number" name="student_id" id="student_id" min="1" required placeholder="Student profile ID">
+      </div>
+      <div class="field">
+        <label for="assign_notes">Notes</label>
+        <input type="text" name="notes" id="assign_notes" placeholder="Optional assignment notes">
+      </div>
+      <div class="field flex align-center gap-8"><button class="btn btn-primary" type="submit">Assign student</button></div>
+    </div>
+  </form>
+</div>
+
+<div class="grid grid-2">
+  {% for assignment in assignments %}
+    <div class="card">
+      <div class="card-head">
+        <div><div class="card-title">{{ assignment.student.user.full_name }}</div><div class="card-sub">{{ assignment.student.user.email }}</div></div>
+        <span class="badge green">{{ assignment.get_status_display }}</span>
+      </div>
+      <div class="list-item"><span class="small muted">Department</span><span>{{ assignment.student.department|default:"—" }}</span></div>
+      <div class="list-item"><span class="small muted">Student ID</span><span>{{ assignment.student.student_id|default:"—" }}</span></div>
+      <div class="list-item"><span class="small muted">Assigned</span><span class="tiny">{{ assignment.created_at|date:"M d, Y" }}</span></div>
+      {% if assignment.notes %}<p class="small muted mt-12">{{ assignment.notes|linebreaksbr }}</p>{% endif %}
+      <a class="btn btn-primary btn-block mt-20" href="{% url 'mentors:student_detail' pk=assignment.student.id %}">Open student detail</a>
+    </div>
+  {% empty %}
+    <div class="empty"><strong>No active students</strong>Assign a student using their profile ID to start mentoring.</div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Interview Feedback · SkillBridge{% endblock %}
+{% block breadcrumb %}Interview Feedback{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Interview Feedback</h1><p>Practice answer reviewed {{ session.created_at|date:"M d, Y H:i" }}.</p></div>
+  <div class="flex gap-8 wrap">
+    <a class="btn btn-secondary" href="{% url 'interviews:bank' %}">Question bank</a>
+    <a class="btn btn-secondary" href="{% url 'interviews:performance' %}">Performance</a>
+  </div>
+</div>
+
+<div class="grid grid-4 mb-20">
+  <div class="card stat-card"><div class="stat-label">Score</div><div class="stat-value">{% if session.score is not None %}{{ session.score }}{% else %}—{% endif %}</div><div class="stat-hint">Out of 100</div></div>
+  <div class="card stat-card"><div class="stat-label">Evaluation</div><div class="stat-value" style="font-size:19px">
+    {% if session.feedback_type == 'verified' %}Verified evaluation{% elif session.feedback_type == 'ai' %}AI feedback{% else %}Self assessment{% endif %}
+  </div><div class="stat-hint">{{ session.get_feedback_type_display }}</div></div>
+  <div class="card stat-card"><div class="stat-label">Feedback engine</div><div class="stat-value" style="font-size:19px">{{ session.ai_feedback.engine|default:'—' }}</div><div class="stat-hint">Recorded with the session</div></div>
+  <div class="card stat-card"><div class="stat-label">Answer duration</div><div class="stat-value">{{ session.duration_seconds }}</div><div class="stat-hint">Seconds recorded</div></div>
+</div>
+
+<div class="grid grid-2 mb-20">
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Question</div><div class="card-sub">Prompt used for this session</div></div></div>
+    <p class="mb-12">{{ session.question_text }}</p>
+    <div class="card-head"><div><div class="card-title">Your answer</div></div></div>
+    <p class="small muted">{{ session.answer_text|linebreaksbr|default:"—" }}</p>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">AI feedback</div><div class="card-sub">Structured review from the {{ session.ai_feedback.engine|default:'configured' }} engine</div></div><span class="badge blue">AI-generated</span></div>
+    <div class="list-item"><span class="small muted">Strengths</span></div>
+    <ul class="small">
+      {% for item in session.ai_feedback.strengths %}<li>{{ item }}</li>{% empty %}<li class="muted">No strengths recorded.</li>{% endfor %}
+    </ul>
+    <div class="list-item"><span class="small muted">Improvements</span></div>
+    <ul class="small">
+      {% for item in session.ai_feedback.improvements %}<li>{{ item }}</li>{% empty %}<li class="muted">No improvements recorded.</li>{% endfor %}
+    </ul>
+    <div class="list-item"><span class="small muted">Suggested answer outline</span></div>
+    <ul class="small">
+      {% for item in session.ai_feedback.suggested_answer_outline %}<li>{{ item }}</li>{% empty %}<li class="muted">No outline recorded.</li>{% endfor %}
+    </ul>
+    {% if session.ai_feedback.note %}<div class="alert alert-warning mt-12">{{ session.ai_feedback.note }}</div>{% endif %}
+    <p class="tiny muted">This AI feedback is not a recruiter evaluation.</p>
+  </div>
+</div>
+
+{% if session.feedback_type == 'verified' %}
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Verified evaluation</div><div class="card-sub">Reviewed and confirmed by a mentor or recruiter</div></div><span class="badge green">Verified</span></div>
+    <div class="list-item"><span class="small muted">Reviewed by</span><span class="bold">{{ session.reviewed_by|default:"—" }}</span></div>
+    <div class="mt-12">{{ session.recruiter_feedback|linebreaksbr|default:"—" }}</div>
+  </div>
+{% endif %}
+{% endblock %}

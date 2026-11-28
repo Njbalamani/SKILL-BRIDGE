@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Student Records · SkillBridge{% endblock %}
+{% block breadcrumb %}Student Records{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Student Records</h1><p>Review student profiles and manage placement eligibility.</p></div>
+  <div class="flex gap-8 wrap">
+    <a class="btn btn-secondary" href="{% url 'placements:analytics' %}">Analytics</a>
+    <a class="btn btn-secondary" href="{% url 'placements:applications' %}">Applications</a>
+  </div>
+</div>
+
+<div class="grid grid-4 mb-20">
+  <div class="card stat-card"><div class="stat-label">Students</div><div class="stat-value">{{ stats.total_students|default:0 }}</div><div class="stat-hint">Recorded profiles</div></div>
+  <div class="card stat-card"><div class="stat-label">Eligible</div><div class="stat-value">{{ stats.eligible_students|default:0 }}</div><div class="stat-hint">Marked eligible</div></div>
+  <div class="card stat-card"><div class="stat-label">Placed</div><div class="stat-value">{{ stats.placed_students|default:0 }}</div><div class="stat-hint">Selected applications</div></div>
+  <div class="card stat-card"><div class="stat-label">Placement rate</div><div class="stat-value">{{ stats.placement_rate|default:0 }}%</div><div class="stat-hint">Of all student profiles</div></div>
+  <div class="card stat-card"><div class="stat-label">Active jobs</div><div class="stat-value">{{ stats.active_jobs|default:0 }}</div><div class="stat-hint">Live postings</div></div>
+  <div class="card stat-card"><div class="stat-label">Active internships</div><div class="stat-value">{{ stats.active_internships|default:0 }}</div><div class="stat-hint">Live postings</div></div>
+  <div class="card stat-card"><div class="stat-label">Applications</div><div class="stat-value">{{ stats.total_applications|default:0 }}</div><div class="stat-hint">Tracked applications</div></div>
+  <div class="card stat-card"><div class="stat-label">Assessment average</div><div class="stat-value">{{ stats.average_assessment|default:0 }}</div><div class="stat-hint">Completed attempts</div></div>
+</div>
+
+<div class="card mb-20">
+  <div class="card-head"><div><div class="card-title">Filter students</div><div class="card-sub">Search by name or email and narrow by department</div></div></div>
+  <form method="get" action="{% url 'placements:students' %}">
+    <div class="grid grid-3">
+      <div class="field">
+        <label for="id_department">Department</label>
+        <select name="department" id="id_department">
+          <option value="">All departments</option>
+          {% for item in departments %}<option value="{{ item }}" {% if department == item %}selected{% endif %}>{{ item|default:"—" }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="id_q">Search</label>
+        <input type="text" name="q" id="id_q" value="{{ search }}" placeholder="Name or email">
+      </div>
+      <div class="field flex align-center gap-8">
+        <button class="btn btn-primary" type="submit">Apply filters</button>
+        <a class="btn btn-secondary" href="{% url 'placements:students' %}">Reset</a>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><div class="card-title">Student directory</div><div class="card-sub">{{ students|length }} student(s) shown</div></div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Name</th><th>Email</th><th>Department</th><th>CGPA</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for student in students %}
+          <tr>
+            <td class="bold">{{ student.user.full_name }}</td>
+            <td>{{ student.user.email }}</td>
+            <td>{{ student.department|default:"—" }}</td>
+            <td>{{ student.cgpa|default:"—" }}</td>
+            <td><span class="badge {% if student.status == 'placed' %}green{% elif student.status == 'seeking' %}blue{% else %}gray{% endif %}">{{ student.get_status_display }}</span></td>
+            <td><a class="btn btn-secondary btn-sm" href="{% url 'placements:eligibility' student_id=student.id %}">Eligibility</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="empty"><strong>No students found</strong>Adjust the filters to see more records.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

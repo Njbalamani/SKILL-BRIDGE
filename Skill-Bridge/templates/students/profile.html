@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+{% block title %}My Profile · SkillBridge{% endblock %}
+{% block breadcrumb %}My Profile{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>My Profile</h1><p>Build a complete record: skills, projects, certifications, learning tasks, goals and assessment evidence.</p></div>
+  <a class="btn btn-secondary" href="{% url 'students:skill_analysis' %}"> Analyse gaps</a>
+</div>
+
+<div class="tabs" role="tablist" aria-label="Profile sections">
+  <button type="button" class="tab active" role="tab" aria-selected="true" aria-controls="panel-profile" data-target="#panel-profile">Profile</button>
+  <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="panel-skills" data-target="#panel-skills">Skills</button>
+  <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="panel-projects" data-target="#panel-projects">Projects</button>
+  <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="panel-certifications" data-target="#panel-certifications">Certifications</button>
+  <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="panel-tasks" data-target="#panel-tasks">Learning tasks</button>
+  <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="panel-goals" data-target="#panel-goals">Career goals</button>
+  <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="panel-assessments" data-target="#panel-assessments">Assessments</button>
+</div>
+
+<div id="panel-profile" role="tabpanel" data-tab-panel>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Profile details</div><div class="card-sub">Used for readiness scoring and opportunities</div></div></div>
+    <form method="post" action="{% url 'students:profile' %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="profile">
+      {{ profile_form.non_field_errors }}
+      <div class="grid grid-2">
+        {% for field in profile_form %}
+          <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+        {% endfor %}
+      </div>
+      <button class="btn btn-primary" type="submit">Save profile</button>
+    </form>
+  </div>
+</div>
+
+<div id="panel-skills" role="tabpanel" data-tab-panel style="display: none">
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Add a skill</div><div class="card-sub">Score is derived from level and confidence</div></div></div>
+      <form method="post" action="{% url 'students:profile' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="skill">
+        {{ skill_form.non_field_errors }}
+        {% for field in skill_form %}
+          <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+        {% endfor %}
+        <button class="btn btn-primary" type="submit">Add skill</button>
+      </form>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Your skills</div><div class="card-sub">Level, confidence and calculated score</div></div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Skill</th><th>Level</th><th>Confidence</th><th>Score</th><th>Verified</th><th></th></tr></thead>
+          <tbody>
+            {% for item in skills %}
+              <tr>
+                <td class="bold">{{ item.skill.name|default:"—" }}</td>
+                <td>{{ item.get_level_display|default:"—" }}</td>
+                <td>{{ item.confidence|default:0 }}%</td>
+                <td><span class="badge">{{ item.score|default:0 }}</span></td>
+                <td>{{ item.mentor_verified|yesno:"Yes,No" }}</td>
+                <td class="text-right"><form method="post" action="{% url 'students:delete_item' model_name='skill' pk=item.pk %}">{% csrf_token %}<button class="btn btn-danger btn-sm" type="submit" data-confirm="Delete this skill?">Delete</button></form></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="empty"><strong>No skills recorded</strong>Add your first skill using the form.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="panel-projects" role="tabpanel" data-tab-panel style="display: none">
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Add a project</div><div class="card-sub">Evidence used by resume and gap analysis</div></div></div>
+      <form method="post" action="{% url 'students:profile' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="project">
+        {{ project_form.non_field_errors }}
+        {% for field in project_form %}
+          <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+        {% endfor %}
+        <button class="btn btn-primary" type="submit">Add project</button>
+      </form>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Projects</div><div class="card-sub">Portfolio work you have completed</div></div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Title</th><th>Technologies</th><th>Dates</th><th></th></tr></thead>
+          <tbody>
+            {% for item in projects %}
+              <tr>
+                <td class="bold">{{ item.title|default:"—" }}{% if item.is_featured %} <span class="badge amber">Featured</span>{% endif %}</td>
+                <td class="small muted">{{ item.technologies|default:"—"|truncatechars:60 }}</td>
+                <td class="tiny muted">{{ item.start_date|date:"M Y"|default:"—" }} – {{ item.end_date|date:"M Y"|default:"—" }}</td>
+                <td class="text-right"><form method="post" action="{% url 'students:delete_item' model_name='project' pk=item.pk %}">{% csrf_token %}<button class="btn btn-danger btn-sm" type="submit" data-confirm="Delete this project?">Delete</button></form></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="empty"><strong>No projects yet</strong>Add a project to strengthen your profile.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="panel-certifications" role="tabpanel" data-tab-panel style="display: none">
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Add a certification</div><div class="card-sub">Include issuer and credential details</div></div></div>
+      <form method="post" action="{% url 'students:profile' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="certification">
+        {{ certification_form.non_field_errors }}
+        {% for field in certification_form %}
+          <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+        {% endfor %}
+        <button class="btn btn-primary" type="submit">Add certification</button>
+      </form>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Certifications</div><div class="card-sub">Completed credentials</div></div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Name</th><th>Issuer</th><th>Issued</th><th></th></tr></thead>
+          <tbody>
+            {% for item in certifications %}
+              <tr>
+                <td class="bold">{{ item.name|default:"—" }}</td>
+                <td>{{ item.issuer|default:"—" }}</td>
+                <td class="tiny muted">{{ item.issue_date|date:"M Y"|default:"—" }}</td>
+                <td class="text-right"><form method="post" action="{% url 'students:delete_item' model_name='certification' pk=item.pk %}">{% csrf_token %}<button class="btn btn-danger btn-sm" type="submit" data-confirm="Delete this certification?">Delete</button></form></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="empty"><strong>No certifications yet</strong>Add a credential you have earned.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="panel-tasks" role="tabpanel" data-tab-panel style="display: none">
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Add a learning task</div><div class="card-sub">Track pending work toward your goals</div></div></div>
+      <form method="post" action="{% url 'students:profile' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="task">
+        {{ task_form.non_field_errors }}
+        {% for field in task_form %}
+          <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+        {% endfor %}
+        <button class="btn btn-primary" type="submit">Add task</button>
+      </form>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Learning tasks</div><div class="card-sub">Pending tasks feed your dashboard count</div></div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Title</th><th>Status</th><th>Due</th><th></th></tr></thead>
+          <tbody>
+            {% for item in tasks %}
+              <tr>
+                <td class="bold">{{ item.title|default:"—" }}</td>
+                <td><span class="badge {% if item.status == 'completed' %}green{% elif item.status == 'in_progress' %}blue{% else %}amber{% endif %}">{{ item.get_status_display|default:"Pending" }}</span></td>
+                <td class="tiny muted">{{ item.due_date|date:"M d, Y"|default:"—" }}</td>
+                <td class="text-right"><form method="post" action="{% url 'students:delete_item' model_name='task' pk=item.pk %}">{% csrf_token %}<button class="btn btn-danger btn-sm" type="submit" data-confirm="Delete this task?">Delete</button></form></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="empty"><strong>No learning tasks</strong>Create a task to plan your next step.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="panel-goals" role="tabpanel" data-tab-panel style="display: none">
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Add a career goal</div><div class="card-sub">Highest priority goal feeds readiness scoring</div></div></div>
+      <form method="post" action="{% url 'students:profile' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="goal">
+        {{ goal_form.non_field_errors }}
+        {% for field in goal_form %}
+          <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+        {% endfor %}
+        <button class="btn btn-primary" type="submit">Add goal</button>
+      </form>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Career goals</div><div class="card-sub">Targets and timelines</div></div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Target role</th><th>Domain</th><th>Priority</th><th>Target date</th><th></th></tr></thead>
+          <tbody>
+            {% for item in goals %}
+              <tr>
+                <td class="bold">{{ item.target_role|default:"—" }}</td>
+                <td>{{ item.domain|default:"—" }}</td>
+                <td><span class="badge {% if item.priority == 'high' %}red{% elif item.priority == 'medium' %}amber{% else %}gray{% endif %}">{{ item.get_priority_display|default:"—" }}</span></td>
+                <td class="tiny muted">{{ item.target_date|date:"M d, Y"|default:"—" }}</td>
+                <td class="text-right"><form method="post" action="{% url 'students:goal_delete' pk=item.pk %}">{% csrf_token %}<button class="btn btn-danger btn-sm" type="submit" data-confirm="Delete this goal?">Delete</button></form></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="empty"><strong>No career goals</strong>Define a target role to guide your roadmap.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="panel-assessments" role="tabpanel" data-tab-panel style="display: none">
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Record a skill assessment</div><div class="card-sub">Scores here refine calculated skill levels</div></div></div>
+      <form method="post" action="{% url 'students:profile' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="assessment">
+        {{ assessment_form.non_field_errors }}
+        {% for field in assessment_form %}
+          <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+        {% endfor %}
+        <button class="btn btn-primary" type="submit">Save result</button>
+      </form>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Assessment history</div><div class="card-sub">Recorded skill results</div></div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Skill</th><th>Score</th><th>Level</th><th>Taken</th><th></th></tr></thead>
+          <tbody>
+            {% for item in assessment_history %}
+              <tr>
+                <td class="bold">{{ item.skill.name|default:"—" }}</td>
+                <td><span class="badge green">{{ item.score_percent|default:0 }}%</span></td>
+                <td>{{ item.level|default:"—" }}</td>
+                <td class="tiny muted">{{ item.taken_at|date:"M d, Y H:i" }}</td>
+                <td class="text-right"><form method="post" action="{% url 'students:delete_item' model_name='assessment' pk=item.pk %}">{% csrf_token %}<button class="btn btn-danger btn-sm" type="submit" data-confirm="Delete this assessment?">Delete</button></form></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="empty"><strong>No assessment results</strong>Record a result to build evidence for your skills.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

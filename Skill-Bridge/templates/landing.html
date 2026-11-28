@@ -1,0 +1,86 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070a14">
+  <meta name="description" content="{{ platform_tagline|default:'AI-Powered Skill Development & Career Management' }}">
+  <title>{{ platform_name|default:'SkillBridge' }} · AI-Powered Career Intelligence</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/main.css' %}">
+</head>
+<body class="landing">
+  <nav class="landing-nav">
+    <a href="{% url 'landing' %}" class="brand"><div class="brand-mark">SB</div><div><div class="brand-name">Skill<span>Bridge</span></div><div class="brand-sub">Career Intelligence</div></div></a>
+    <div class="links"><a href="#features">Platform</a><a href="#roles">For everyone</a><a href="#workflow">How it works</a><a href="{% url 'api:docs' %}">API</a></div>
+    <div class="flex gap-8"><a class="btn btn-secondary btn-sm" href="{% url 'accounts:login' %}">Sign in</a><a class="btn btn-primary btn-sm" href="{% url 'accounts:register' %}">Start free →</a></div>
+  </nav>
+
+  <section class="hero">
+    <div>
+      <span class="eyebrow">✦ AI-powered skill intelligence</span>
+      <h1>Turn your skills into a <span class="gradient-text">career advantage.</span></h1>
+      <p class="lead">SkillBridge analyses your real profile, maps it to target roles, builds a personalised learning roadmap and tracks every step until you are interview-ready.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="{% url 'accounts:register' %}">Create your free account</a>
+        <a class="btn btn-secondary" href="#workflow">See how it works</a>
+      </div>
+      <div class="hero-proof">
+        <div><strong>{{ community_stats.learners }}</strong><span>Students onboarded</span></div>
+        <div><strong>{{ community_stats.skills }}</strong><span>Skills tracked</span></div>
+        <div><strong>{{ community_stats.courses }}</strong><span>Courses catalogued</span></div>
+        <div><strong>{{ community_stats.opportunities }}</strong><span>Live opportunities</span></div>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="hero-card">
+        <div class="card-head"><div><div class="card-title">Career readiness</div><div class="card-sub">Interface preview · your real figures appear after sign in</div></div><span class="badge gray">Preview</span></div>
+        <div class="ring-wrap"><div class="ring" style="--p:78"><span>78%</span></div><div style="flex:1"><div class="small muted mb-12">Python Developer track</div><div class="progress mb-12"><span style="width:82%"></span></div><div class="small muted mb-12">Django fundamentals</div><div class="progress green"><span style="width:64%"></span></div></div></div>
+      </div>
+      <div class="hero-card float">
+        <div class="card-title mb-12">Skill gap insights</div>
+        <div class="list-item"><div><strong class="small">REST API</strong><div class="tiny muted">Priority 1 · Intermediate target</div></div><span class="badge amber">Weak</span></div>
+        <div class="list-item"><div><strong class="small">SQL</strong><div class="tiny muted">Priority 2 · Advanced target</div></div><span class="badge red">Missing</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="features">
+    <div class="section-head"><span class="eyebrow">One platform, every step</span><h2>Everything your career needs, connected</h2><p>No scattered spreadsheets or guesswork. SkillBridge connects your profile, skills, learning, assessments, applications and mentor guidance in one intelligent workspace.</p></div>
+    <div class="feature-grid">
+      <div class="card"><div class="stat-icon mb-12">✦</div><h3>Skill gap analysis</h3><p class="small muted">Compare recorded skills against real role expectations and get a prioritised learning plan. Transparent scoring from your data.</p></div>
+      <div class="card"><div class="stat-icon mb-12">⌁</div><h3>Career roadmaps</h3><p class="small muted">Weekly plans with topics, assignments, projects and milestones you can mark complete as you progress.</p></div>
+      <div class="card"><div class="stat-icon mb-12">▤</div><h3>Resume analyzer</h3><p class="small muted">Secure PDF/DOCX upload, section checks, skill detection and job-description compatibility insights.</p></div>
+      <div class="card"><div class="stat-icon mb-12">◷</div><h3>Timed assessments</h3><p class="small muted">Aptitude and technical question banks with automatic evaluation, review and performance analytics.</p></div>
+      <div class="card"><div class="stat-icon mb-12">◐</div><h3>Mock interviews</h3><p class="small muted">Technical, HR and domain practice with structured feedback, clearly separated from verified mentor reviews.</p></div>
+      <div class="card"><div class="stat-icon mb-12">▣</div><h3>Placement workspace</h3><p class="small muted">Jobs, internships, eligibility, application tracking and exportable department-level reports.</p></div>
+    </div>
+  </section>
+
+  <section class="section" id="roles">
+    <div class="section-head"><span class="eyebrow">Built for the whole ecosystem</span><h2>Four roles. One shared source of truth.</h2></div>
+    <div class="feature-grid">
+      <div class="card"><span class="badge">Student</span><h3 class="mt-12">Own your growth</h3><p class="small muted">Track skills, analyse gaps, follow roadmaps, apply to roles and measure readiness.</p></div>
+      <div class="card"><span class="badge blue">Mentor</span><h3 class="mt-12">Guide with context</h3><p class="small muted">Review progress, assign tasks, give feedback and schedule sessions with assigned students.</p></div>
+      <div class="card"><span class="badge amber">Placement Officer</span><h3 class="mt-12">Make data-driven decisions</h3><p class="small muted">Manage opportunities, eligibility and department analytics with CSV/PDF reporting.</p></div>
+      <div class="card"><span class="badge green">Administrator</span><h3 class="mt-12">Stay in control</h3><p class="small muted">Manage users, catalogues, assessments and audit logs with secure role-based access.</p></div>
+    </div>
+  </section>
+
+  <section class="section alt" id="workflow">
+    <div class="section-head"><span class="eyebrow">How it works</span><h2>From skill gaps to offer letters</h2></div>
+    <div class="grid grid-3">
+      <div class="card"><div class="badge">01</div><h3 class="mt-12">Build your profile</h3><p class="small muted">Add academics, technical and soft skills, projects, certifications and career goals.</p></div>
+      <div class="card"><div class="badge">02</div><h3 class="mt-12">Analyse &amp; plan</h3><p class="small muted">Run a skill gap analysis and generate a roadmap tailored to your time and target role.</p></div>
+      <div class="card"><div class="badge">03</div><h3 class="mt-12">Practise &amp; apply</h3><p class="small muted">Complete assessments, polish your resume, practise interviews and track applications.</p></div>
+    </div>
+    <div class="text-center mt-30"><a class="btn btn-primary" href="{% url 'accounts:register' %}">Build your roadmap today</a></div>
+  </section>
+
+  <footer class="footer"><div><strong>SkillBridge</strong> · AI-powered skill development &amp; career management</div><div>© 2026 SkillBridge · <a href="{% url 'api:docs' %}">API documentation</a></div></footer>
+  <script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

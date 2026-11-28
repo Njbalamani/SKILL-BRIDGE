@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Notifications · SkillBridge{% endblock %}
+{% block breadcrumb %}Notifications{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Notifications</h1><p>Updates, task reminders and mentor messages for your account.</p></div>
+  {% if notifications %}
+    <form method="post" action="{% url 'core:notifications' %}">{% csrf_token %}<input type="hidden" name="notification_id" value="all"><button class="btn btn-primary" type="submit">Mark all as read</button></form>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-head"><div><div class="card-title">Your notifications</div><div class="card-sub">Newest first</div></div><span class="badge">{{ notifications|length }} shown</span></div>
+  {% for item in notifications %}
+    <div class="list-item">
+      <div class="list-icon">{% if item.kind == 'success' %}✓{% elif item.kind == 'warning' %}!{% elif item.kind == 'task' %}⌁{% elif item.kind == 'mentor' %}♧{% else %}◔{% endif %}</div>
+      <div>
+        <div class="flex gap-8 wrap align-center">
+          <strong class="small">{{ item.title|default:"Notification" }}</strong>
+          {% if item.is_read %}<span class="badge gray">Read</span>{% else %}<span class="badge amber">Unread</span>{% endif %}
+          <span class="badge {% if item.kind == 'success' %}green{% elif item.kind == 'warning' %}amber{% elif item.kind == 'task' %}blue{% elif item.kind == 'mentor' %}gray{% endif %}">{{ item.get_kind_display|default:"Info" }}</span>
+        </div>
+        <div class="small muted mt-12">{{ item.message|default:"No details provided." }}</div>
+        <div class="tiny muted mt-12">{{ item.created_at|date:"M d, Y H:i" }}</div>
+      </div>
+      <div class="flex gap-8 wrap">
+        {% if item.link %}<a class="btn btn-secondary btn-sm" href="{{ item.link }}">Open</a>{% endif %}
+        {% if not item.is_read %}
+          <form method="post" action="{% url 'core:notification_read' pk=item.pk %}">{% csrf_token %}<button class="btn btn-primary btn-sm" type="submit">Mark read</button></form>
+        {% endif %}
+      </div>
+    </div>
+  {% empty %}
+    <div class="empty"><strong>No notifications</strong>You are all caught up.</div>
+  {% endfor %}
+</div>
+{% endblock %}

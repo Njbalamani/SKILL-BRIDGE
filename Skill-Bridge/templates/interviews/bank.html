@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Mock Interview · SkillBridge{% endblock %}
+{% block breadcrumb %}Mock Interview Question Bank{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Mock Interview Question Bank</h1><p>Practice questions, AI-generated feedback and recorded evaluation history.</p></div>
+  <div class="flex gap-8 wrap">
+    {% if request.user.role == 'mentor' %}<a class="btn btn-secondary" href="{% url 'interviews:review' %}">Review sessions</a>{% else %}<a class="btn btn-secondary" href="{% url 'interviews:performance' %}">Performance</a>{% endif %}
+    <a class="btn btn-primary" href="{% url 'interviews:generate' %}">Generate questions</a>
+  </div>
+</div>
+
+<div class="card mb-20">
+  <div class="card-head"><div><div class="card-title">Filter questions</div><div class="card-sub">Narrow the bank by category and domain</div></div></div>
+  <form method="get" action="{% url 'interviews:bank' %}">
+    <div class="grid grid-3">
+      <div class="field">
+        <label for="id_category">Category</label>
+        <select name="category" id="id_category">
+          <option value="">All categories</option>
+          <option value="technical" {% if category == 'technical' %}selected{% endif %}>Technical</option>
+          <option value="hr" {% if category == 'hr' %}selected{% endif %}>HR / Behavioral</option>
+          <option value="domain" {% if category == 'domain' %}selected{% endif %}>Domain specific</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="id_domain">Domain</label>
+        <input type="text" name="domain" id="id_domain" value="{{ domain }}" placeholder="e.g. Python, Finance">
+      </div>
+      <div class="field flex align-center gap-8">
+        <button class="btn btn-primary" type="submit">Apply filters</button>
+        <a class="btn btn-secondary" href="{% url 'interviews:bank' %}">Reset</a>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="card mb-20">
+  <div class="card-head"><div><div class="card-title">Question bank</div><div class="card-sub">{{ questions|length }} available question(s)</div></div></div>
+  <div class="grid grid-2">
+    {% for question in questions %}
+      <div class="question-card">
+        <div class="flex between align-center gap-8 wrap mb-12">
+          <div class="flex gap-8 wrap">
+            <span class="badge blue">{{ question.get_category_display }}</span>
+            <span class="badge">{{ question.get_difficulty_display }}</span>
+            {% if question.is_ai_generated %}<span class="badge amber">AI-generated</span>{% endif %}
+          </div>
+          <span class="tiny muted">#{{ question.id }}</span>
+        </div>
+        <div class="bold mb-12">{{ question.question }}</div>
+        <div class="small muted mb-12">
+          {% if question.domain %}Domain: {{ question.domain }}{% endif %}
+          {% if question.role %} · Role: {{ question.role }}{% endif %}
+        </div>
+        {% if question.sample_answer or question.tips %}
+          <details class="mb-12">
+            <summary class="small">Sample answer and tips</summary>
+            {% if question.sample_answer %}<p class="small muted mt-12">{{ question.sample_answer|linebreaksbr }}</p>{% endif %}
+            {% if question.tips %}<p class="small muted mt-12"><span class="bold">Tips:</span> {{ question.tips|linebreaksbr }}</p>{% endif %}
+          </details>
+        {% endif %}
+        <a class="btn btn-primary btn-sm" href="{% url 'interviews:practice' pk=question.id %}">Practice this question</a>
+      </div>
+    {% empty %}
+      <div class="empty"><strong>No questions found</strong>Adjust the filters or generate a new set of questions.</div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><div class="card-title">Session history</div><div class="card-sub">Your most recent practice sessions with feedback classification</div></div><a class="btn btn-secondary btn-sm" href="{% url 'interviews:performance' %}">View performance</a></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Question</th><th>Evaluation</th><th>Score</th><th>Practiced</th><th></th></tr></thead>
+      <tbody>
+        {% for session in sessions %}
+          <tr>
+            <td>{{ session.question_text|truncatechars:70 }}</td>
+            <td>
+              {% if session.feedback_type == 'verified' %}
+                <span class="badge green">Verified evaluation</span>
+              {% elif session.feedback_type == 'ai' %}
+                <span class="badge blue">AI-generated feedback</span>
+              {% else %}
+                <span class="badge amber">Self assessment</span>
+              {% endif %}
+            </td>
+            <td>{% if session.score is not None %}<span class="badge">{{ session.score }}</span>{% else %}—{% endif %}</td>
+            <td class="tiny muted">{{ session.created_at|date:"M d, Y H:i" }}</td>
+            <td><a class="btn btn-secondary btn-sm" href="{% url 'interviews:feedback' session_id=session.id %}">Feedback</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="empty"><strong>No sessions yet</strong>Practice a question to build your feedback history.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted mt-12">AI-generated feedback is automated practice guidance and is not a recruiter evaluation. Verified evaluations are reviewed by a mentor or recruiter.</p>
+</div>
+{% endblock %}

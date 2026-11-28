@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Applications · SkillBridge{% endblock %}
+{% block breadcrumb %}Applications{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Applications</h1><p>Track application stages and update status with placement notes.</p></div>
+  <div class="flex gap-8 wrap">
+    <a class="btn btn-secondary" href="{% url 'placements:students' %}">Student records</a>
+    <a class="btn btn-secondary" href="{% url 'placements:reports' %}">Reports</a>
+  </div>
+</div>
+
+<div class="card mb-20">
+  <div class="card-head"><div><div class="card-title">Filter by status</div><div class="card-sub">{{ applications|length }} application(s) shown</div></div></div>
+  <form method="get" action="{% url 'placements:applications' %}">
+    <div class="grid grid-3">
+      <div class="field">
+        <label for="id_status">Status</label>
+        <select name="status" id="id_status">
+          <option value="">All statuses</option>
+          {% for value, label in status_choices %}<option value="{{ value }}" {% if current_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field flex align-center gap-8">
+        <button class="btn btn-primary" type="submit">Apply filter</button>
+        <a class="btn btn-secondary" href="{% url 'placements:applications' %}">Reset</a>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><div class="card-title">Application tracker</div><div class="card-sub">Inline status updates are written to the application record</div></div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Student</th><th>Opportunity</th><th>Status</th><th>Date</th><th>Update status</th></tr></thead>
+      <tbody>
+        {% for application in applications %}
+          <tr>
+            <td class="bold">{{ application.student.user.full_name }}</td>
+            <td>{{ application.opportunity_title }}</td>
+            <td>
+              {% if application.status == 'selected' %}<span class="badge green">{{ application.get_status_display }}</span>
+              {% elif application.status == 'rejected' %}<span class="badge red">{{ application.get_status_display }}</span>
+              {% else %}<span class="badge blue">{{ application.get_status_display }}</span>{% endif %}
+            </td>
+            <td class="tiny muted">{{ application.application_date|date:"M d, Y"|default:"—" }}</td>
+            <td>
+              <form method="post" action="{% url 'placements:application_status' pk=application.id %}">
+                {% csrf_token %}
+                <div class="flex gap-8 wrap">
+                  <select name="status" aria-label="Status for {{ application.student.user.full_name }}">
+                    {% for value, label in status_choices %}<option value="{{ value }}" {% if application.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                  </select>
+                  <input type="text" name="notes" value="{{ application.notes }}" placeholder="Notes">
+                  <button class="btn btn-secondary btn-sm" type="submit">Update</button>
+                </div>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="empty"><strong>No applications found</strong>Adjust the status filter to see more records.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Catalogues · SkillBridge{% endblock %}
+{% block breadcrumb %}Catalogues{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Catalogues</h1><p>Manage the shared course and skill catalogues used across the platform.</p></div>
+  <a class="btn btn-secondary" href="{% url 'admin_portal:users' %}">Users &amp; roles</a>
+</div>
+
+<div class="grid grid-2 mb-20">
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Add course</div><div class="card-sub">Catalogue courses available for enrolment</div></div></div>
+    <form method="post" action="{% url 'admin_portal:catalogues' %}">
+      {% csrf_token %}
+      <input type="hidden" name="course_submit" value="1">
+      {{ course_form.non_field_errors }}
+      {% for field in course_form %}
+        <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+      {% endfor %}
+      <button class="btn btn-primary btn-block" type="submit">Add course</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Add skill</div><div class="card-sub">Catalogue skills used for matching and mentoring</div></div></div>
+    <form method="post" action="{% url 'admin_portal:catalogues' %}">
+      {% csrf_token %}
+      <input type="hidden" name="skill_submit" value="1">
+      {{ skill_form.non_field_errors }}
+      {% for field in skill_form %}
+        <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+      {% endfor %}
+      <button class="btn btn-primary btn-block" type="submit">Add skill</button>
+    </form>
+  </div>
+</div>
+
+<div class="card mb-20">
+  <div class="card-head"><div><div class="card-title">Courses</div><div class="card-sub">{{ courses|length }} course(s)</div></div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Course</th><th>Provider</th><th>Level</th><th>Skills</th><th>Active</th><th></th></tr></thead>
+      <tbody>
+        {% for course in courses %}
+          <tr>
+            <td class="bold">{{ course.title }}</td>
+            <td>{{ course.provider|default:"—" }}</td>
+            <td><span class="badge blue">{{ course.get_level_display }}</span></td>
+            <td>
+              {% for skill in course.skills.all %}<span class="badge gray">{{ skill.name }}</span>{% empty %}<span class="muted small">—</span>{% endfor %}
+            </td>
+            <td>{{ course.is_active|yesno:'Yes,No' }}</td>
+            <td>
+              <form method="post" action="{% url 'admin_portal:delete_catalogue' model='course' pk=course.id %}">
+                {% csrf_token %}
+                <button class="btn btn-danger btn-sm" type="submit" data-confirm="Delete this course?">Delete</button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="empty"><strong>No courses</strong>Add a course with the form above.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><div class="card-title">Skills</div><div class="card-sub">{{ skills|length }} skill(s)</div></div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Name</th><th>Slug</th><th>Category</th><th>Description</th><th></th></tr></thead>
+      <tbody>
+        {% for skill in skills %}
+          <tr>
+            <td class="bold">{{ skill.name }}</td>
+            <td class="code-note">{{ skill.slug }}</td>
+            <td><span class="badge">{{ skill.get_category_display }}</span></td>
+            <td class="small muted">{{ skill.description|default:"—" }}</td>
+            <td>
+              <form method="post" action="{% url 'admin_portal:delete_catalogue' model='skill' pk=skill.id %}">
+                {% csrf_token %}
+                <button class="btn btn-danger btn-sm" type="submit" data-confirm="Delete this skill?">Delete</button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="empty"><strong>No skills</strong>Add a skill with the form above.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

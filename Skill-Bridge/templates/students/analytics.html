@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Progress Analytics · SkillBridge{% endblock %}
+{% block breadcrumb %}Progress Analytics{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Progress Analytics</h1><p>Every figure below is calculated from your recorded profile, courses, attempts and applications.</p></div>
+  <a class="btn btn-secondary" href="{% url 'students:profile' %}">Update records</a>
+</div>
+
+<div class="grid grid-4 mb-20">
+  <div class="card stat-card"><div class="stat-label">Skill score</div><div class="stat-value">{{ stats.skill_score|default:0 }}</div><div class="stat-hint">{{ stats.skill_count|default:0 }} skill(s) recorded</div></div>
+  <div class="card stat-card"><div class="stat-label">Career readiness</div><div class="stat-value">{{ stats.career_readiness|default:0 }}</div><div class="stat-hint">Weighted readiness score</div></div>
+  <div class="card stat-card"><div class="stat-label">Assessment average</div><div class="stat-value">{{ stats.assessment_average|default:0 }}</div><div class="stat-hint">{{ stats.assessment_count|default:0 }} completed attempt(s)</div></div>
+  <div class="card stat-card"><div class="stat-label">Resume score</div><div class="stat-value">{{ stats.resume_score|default:0 }}</div><div class="stat-hint">Latest analysis</div></div>
+  <div class="card stat-card"><div class="stat-label">Applications</div><div class="stat-value">{{ stats.applications_count|default:0 }}</div><div class="stat-hint">Tracked applications</div></div>
+  <div class="card stat-card"><div class="stat-label">Courses completed</div><div class="stat-value">{{ stats.completed_courses|default:0 }}</div><div class="stat-hint">{{ stats.in_progress_courses|default:0 }} in progress</div></div>
+  <div class="card stat-card"><div class="stat-label">Verified skills</div><div class="stat-value">{{ stats.verified_skill_count|default:0 }}</div><div class="stat-hint">Mentor-verified records</div></div>
+  <div class="card stat-card"><div class="stat-label">Roadmap progress</div><div class="stat-value">{{ stats.roadmap_progress|default:0 }}</div><div class="stat-hint">Active roadmap tasks</div></div>
+</div>
+
+<div class="grid grid-2 mb-20">
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Skill scores</div><div class="card-sub">Calculated from level, confidence and assessments</div></div><span class="badge">Bar</span></div>
+    {% if skill_labels %}
+      <div class="chart-box"><canvas role="img" aria-label="Student skill, assessment and application analytics chart" data-chart='{"labels": [{% for label in skill_labels %}"{{ label|escapejs }}"{% if not forloop.last %}, {% endif %}{% endfor %}], "values": [{% for value in skill_values %}{{ value|default:0 }}{% if not forloop.last %}, {% endif %}{% endfor %}]}' data-type="bar" data-gradient="true"></canvas></div>
+    {% else %}
+      <div class="empty"><strong>No skill scores</strong>Add skills in your profile to populate this chart.</div>
+    {% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Assessment attempts</div><div class="card-sub">Completed attempt percentages over time</div></div><span class="badge blue">Line</span></div>
+    {% if attempt_data %}
+      <div class="chart-box"><canvas role="img" aria-label="Student skill, assessment and application analytics chart" data-chart='{"labels": [{% for item in attempt_data %}"{{ item.label|default:"Attempt"|escapejs }}"{% if not forloop.last %}, {% endif %}{% endfor %}], "values": [{% for item in attempt_data %}{{ item.value|default:0 }}{% if not forloop.last %}, {% endif %}{% endfor %}]}' data-type="line"></canvas></div>
+    {% else %}
+      <div class="empty"><strong>No completed attempts</strong>Finished assessments will appear here.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-2 mb-20">
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Applications by status</div><div class="card-sub">Grouped from your application records</div></div><span class="badge green">Doughnut</span></div>
+    {% if application_data %}
+      <div class="chart-box"><canvas role="img" aria-label="Student skill, assessment and application analytics chart" data-chart='{"labels": [{% for item in application_data %}"{{ item.label|default:"Unknown"|escapejs }}"{% if not forloop.last %}, {% endif %}{% endfor %}], "values": [{% for item in application_data %}{{ item.value|default:0 }}{% if not forloop.last %}, {% endif %}{% endfor %}]}' data-type="doughnut"></canvas></div>
+    {% else %}
+      <div class="empty"><strong>No applications</strong>Status breakdown will appear once you apply.</div>
+    {% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Readiness inputs</div><div class="card-sub">All targets are 100</div></div></div>
+    <div class="list-item"><span class="small muted">Profile completion</span><div class="progress"><span style="width: {{ stats.profile_completion|default:0 }}%"></span></div><span class="badge">{{ stats.profile_completion|default:0 }}</span></div>
+    <div class="list-item"><span class="small muted">Project count</span><span class="bold">{{ stats.project_count|default:0 }}</span></div>
+    <div class="list-item"><span class="small muted">Certification count</span><span class="bold">{{ stats.certification_count|default:0 }}</span></div>
+    <div class="list-item"><span class="small muted">Skill assessments</span><span class="bold">{{ stats.skill_assessment_count|default:0 }}</span></div>
+    <div class="list-item"><span class="small muted">Mentor feedback</span><span class="bold">{{ stats.mentor_feedback_count|default:0 }}</span></div>
+    <div class="list-item"><span class="small muted">Pending tasks</span><span class="bold">{{ stats.pending_tasks|default:0 }}</span></div>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Attempt history</div><div class="card-sub">Oldest to newest completed attempt</div></div><a class="btn btn-secondary btn-sm" href="{% url 'assessments:center' %}">Assessments</a></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Category</th><th>Percentage</th></tr></thead>
+        <tbody>
+          {% for item in attempt_data %}<tr><td class="bold">{{ item.label|default:"Attempt" }}</td><td><span class="badge green">{{ item.value|default:0 }}</span></td></tr>{% empty %}<tr><td colspan="2" class="empty"><strong>No attempt history</strong>Completed assessments will be listed here.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Application history</div><div class="card-sub">Counts by current status</div></div><a class="btn btn-secondary btn-sm" href="{% url 'opportunities:portal' %}">Job portal</a></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Status</th><th>Count</th></tr></thead>
+        <tbody>
+          {% for item in application_data %}<tr><td class="bold">{{ item.label|default:"Unknown" }}</td><td><span class="badge blue">{{ item.value|default:0 }}</span></td></tr>{% empty %}<tr><td colspan="2" class="empty"><strong>No application history</strong>Applications will be listed here.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

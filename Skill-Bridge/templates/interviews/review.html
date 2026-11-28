@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Interview Reviews · SkillBridge{% endblock %}
+{% block breadcrumb %}Interview Reviews{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Interview Reviews</h1><p>Verify practice feedback for your assigned students with a recorded score and written evaluation.</p></div>
+  <a class="btn btn-secondary" href="{% url 'interviews:bank' %}">Question bank</a>
+</div>
+
+<div class="alert alert-info">AI-generated feedback is automated practice guidance. Your verified evaluation replaces the score with a confirmed mentor or recruiter assessment.</div>
+
+<div class="grid grid-2">
+  {% for session in sessions %}
+    <div class="card question-card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">{{ session.question_text|truncatechars:80 }}</div>
+          <div class="card-sub">{{ session.student.user.full_name }} · {{ session.created_at|date:"M d, Y H:i" }}</div>
+        </div>
+        {% if session.feedback_type == 'verified' %}<span class="badge green">Verified</span>{% else %}<span class="badge blue">AI-generated</span>{% endif %}
+      </div>
+      {% if session.feedback_type == 'verified' %}
+        <div class="alert alert-success">Verified evaluation by {{ session.reviewed_by|default:'a reviewer' }} — score {{ session.score }}.</div>
+      {% endif %}
+      <div class="small muted mb-12">{{ session.answer_text|truncatechars:180|linebreaksbr|default:"—" }}</div>
+      <form method="post" action="{% url 'interviews:verify' pk=session.id %}">
+        {% csrf_token %}
+        <div class="field">
+          <label for="score-{{ session.id }}">Score (0-100)</label>
+          <input type="number" name="score" id="score-{{ session.id }}" min="0" max="100" value="{{ session.score|default:0 }}" required>
+        </div>
+        <div class="field">
+          <label for="feedback-{{ session.id }}">Feedback</label>
+          <textarea name="feedback" id="feedback-{{ session.id }}" rows="4" required>{{ session.recruiter_feedback }}</textarea>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Save verified evaluation</button>
+      </form>
+    </div>
+  {% empty %}
+    <div class="empty"><strong>No sessions to review</strong>Practice sessions for your active students will appear here.</div>
+  {% endfor %}
+</div>
+{% endblock %}

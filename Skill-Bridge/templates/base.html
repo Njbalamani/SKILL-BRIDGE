@@ -1,0 +1,101 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070a14">
+  <meta name="description" content="{{ platform_tagline|default:'AI-Powered Skill Development & Career Management' }}">
+  <title>{% block title %}{{ platform_name|default:'SkillBridge' }}{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/main.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a href="{% url 'dashboard:home' %}" class="brand">
+      <div class="brand-mark">SB</div>
+      <div><div class="brand-name">Skill<span>Bridge</span></div><div class="brand-sub">Career Intelligence</div></div>
+    </a>
+    <div class="nav-group">
+      <div class="nav-label">Workspace</div>
+      <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'dashboard:home' %}"><span class="nav-icon">◇</span> Dashboard</a>
+      {% if request.user.role == 'student' %}
+        <a class="nav-link" href="{% url 'students:profile' %}"><span class="nav-icon">◉</span> My Profile</a>
+        <a class="nav-link" href="{% url 'students:skill_analysis' %}"><span class="nav-icon">✦</span> Skill Analysis</a>
+        <a class="nav-link" href="{% url 'students:roadmap' %}"><span class="nav-icon">⌁</span> Career Roadmap</a>
+        <a class="nav-link" href="{% url 'students:resume' %}"><span class="nav-icon">▤</span> Resume Analyzer</a>
+      {% endif %}
+      {% if request.user.role == 'mentor' %}
+        <a class="nav-link" href="{% url 'mentors:students' %}"><span class="nav-icon">♧</span> My Students</a>
+        <a class="nav-link" href="{% url 'mentors:profile' %}"><span class="nav-icon">◉</span> Mentor Profile</a>
+        <a class="nav-link" href="{% url 'interviews:review' %}"><span class="nav-icon">✓</span> Interview Reviews</a>
+      {% endif %}
+      {% if request.user.role == 'placement' or request.user.role == 'admin' %}
+        <a class="nav-link" href="{% url 'placements:students' %}"><span class="nav-icon">♙</span> Student Records</a>
+        <a class="nav-link" href="{% url 'opportunities:manage' %}"><span class="nav-icon">＋</span> Manage Opportunities</a>
+        <a class="nav-link" href="{% url 'placements:applications' %}"><span class="nav-icon">⇄</span> Applications</a>
+        <a class="nav-link" href="{% url 'placements:analytics' %}"><span class="nav-icon">▥</span> Placement Analytics</a>
+        <a class="nav-link" href="{% url 'placements:reports' %}"><span class="nav-icon">↧</span> Reports</a>
+      {% endif %}
+      {% if request.user.role == 'admin' %}
+        <a class="nav-link" href="{% url 'admin_portal:users' %}"><span class="nav-icon">⚙</span> Users &amp; Roles</a>
+        <a class="nav-link" href="{% url 'admin_portal:catalogues' %}"><span class="nav-icon">▦</span> Catalogues</a>
+        <a class="nav-link" href="{% url 'admin_portal:activity' %}"><span class="nav-icon">◈</span> Audit Logs</a>
+        <a class="nav-link" href="{% url 'admin_portal:settings' %}"><span class="nav-icon">☰</span> Platform Config</a>
+      {% endif %}
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">Growth</div>
+      <a class="nav-link" href="{% url 'opportunities:portal' %}"><span class="nav-icon">▣</span> Job Portal</a>
+      <a class="nav-link" href="{% url 'assessments:center' %}"><span class="nav-icon">◷</span> Assessments</a>
+      <a class="nav-link" href="{% url 'interviews:bank' %}"><span class="nav-icon">◐</span> Mock Interview</a>
+      {% if request.user.role == 'student' %}
+        <a class="nav-link" href="{% url 'students:analytics' %}"><span class="nav-icon">▤</span> Progress Analytics</a>
+        <a class="nav-link" href="{% url 'mentors:my_guidance' %}"><span class="nav-icon">♧</span> Mentor Guidance</a>
+      {% endif %}
+      {% if request.user.role == 'student' or request.user.role == 'mentor' or request.user.role == 'placement' or request.user.role == 'admin' %}
+        <a class="nav-link" href="{% url 'assessments:analytics' %}"><span class="nav-icon">▥</span> Performance</a>
+      {% endif %}
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">System</div>
+      <a class="nav-link" href="{% url 'core:notifications' %}"><span class="nav-icon">◔</span> Notifications {% if unread_notifications %}<span class="nav-badge">{{ unread_notifications }}</span>{% endif %}</a>
+      <a class="nav-link" href="{% url 'settings_portal:settings' %}"><span class="nav-icon">⚙</span> Settings</a>
+      <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="nav-link btn-ghost" style="width:100%;border:none;background:none;cursor:pointer;text-align:left"><span class="nav-icon">↩</span> Sign out</button></form>
+    </div>
+  </aside>
+  <div class="main-area">
+    <header class="topbar">
+      <button class="menu-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
+      <div class="topbar-title">{{ platform_name|default:'SkillBridge' }} <span class="muted">/</span> <strong>{% block breadcrumb %}{{ request.resolver_match.url_name|default:'Workspace' }}{% endblock %}</strong></div>
+      <div class="topbar-right">
+        <span class="badge {{ ai_enabled|yesno:'green,gray' }}">{% if ai_enabled %}Gemini AI online{% else %}Rule-based AI{% endif %}</span>
+        <a class="icon-btn" href="{% url 'core:notifications' %}" aria-label="Notifications">◔{% if unread_notifications %}<span class="dot"></span>{% endif %}</a>
+        <a class="user-chip" href="{% url 'settings_portal:settings' %}">
+          <span class="avatar">{{ request.user.full_name|first }}</span>
+          <span><span>{{ request.user.full_name|truncatechars:18 }}</span><small>{{ request.user.get_role_display }}</small></span>
+        </a>
+      </div>
+    </header>
+    <main class="content">
+      {% if messages %}
+        <div class="toast-stack">
+          {% for message in messages %}
+            <div class="toast alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="{% static 'js/app.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

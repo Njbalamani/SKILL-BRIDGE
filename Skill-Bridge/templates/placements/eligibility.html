@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Placement Eligibility · SkillBridge{% endblock %}
+{% block breadcrumb %}Placement Eligibility{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Placement Eligibility</h1><p>Review thresholds and eligibility status for {{ student.user.full_name }}.</p></div>
+  <a class="btn btn-secondary" href="{% url 'placements:students' %}">Student records</a>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Student</div><div class="card-sub">Student ID {{ student.student_id|default:student.id }}</div></div><span class="badge blue">Record</span></div>
+    <div class="list-item"><span class="small muted">Name</span><span class="bold">{{ student.user.full_name }}</span></div>
+    <div class="list-item"><span class="small muted">Email</span><span>{{ student.user.email }}</span></div>
+    <div class="list-item"><span class="small muted">Department</span><span>{{ student.department|default:"—" }}</span></div>
+    <div class="list-item"><span class="small muted">CGPA</span><span>{{ student.cgpa|default:"—" }}</span></div>
+    <div class="list-item"><span class="small muted">Graduation year</span><span>{{ student.graduation_year|default:"—" }}</span></div>
+    <div class="list-item"><span class="small muted">Profile status</span><span class="badge">{{ student.get_status_display }}</span></div>
+    <div class="list-item"><span class="small muted">Current eligibility</span><span class="badge {% if record.is_eligible %}green{% else %}red{% endif %}">{% if record.is_eligible %}Eligible{% else %}Not eligible{% endif %}</span></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Eligibility record</div><div class="card-sub">Saved against the student profile</div></div></div>
+    <form method="post" action="{% url 'placements:eligibility' student_id=student.id %}">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+      {% endfor %}
+      <button class="btn btn-primary btn-block" type="submit">Save eligibility</button>
+    </form>
+    {% if record.reviewed_by %}<p class="small muted mt-12">Last reviewed by {{ record.reviewed_by }} on {{ record.updated_at|date:"M d, Y H:i" }}.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

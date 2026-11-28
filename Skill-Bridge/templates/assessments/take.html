@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Take Assessment · SkillBridge{% endblock %}
+{% block breadcrumb %}Take Assessment{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ attempt.assessment.title }}</h1><p>{{ questions|length }} question(s) · Deadline {{ attempt.deadline|date:"M d, Y H:i" }}</p></div>
+  <div class="flex gap-12 align-center wrap">
+    <span class="badge amber">Time left <span data-deadline="{{ attempt.deadline|date:'U' }}000" class="timer" id="timer"></span></span>
+    <span class="badge">{{ attempt.assessment.passing_score }}% to pass</span>
+  </div>
+</div>
+
+<form method="post" action="{% url 'assessments:take' attempt_id=attempt.id %}">
+  {% csrf_token %}
+  <input type="hidden" name="duration_seconds" value="{% widthratio attempt.assessment.duration_minutes 1 60 %}">
+  {% for question in questions %}
+    <div class="card question-card">
+      <div class="card-head">
+        <div><div class="card-title">Question {{ forloop.counter }}. {{ question.text }}</div><div class="card-sub">{{ question.get_difficulty_display }} · {{ question.marks }} mark(s)</div></div>
+        {% if question.id in answers %}<span class="badge green">Answer saved</span>{% endif %}
+      </div>
+      <label class="option"><input type="radio" name="question_{{ question.id }}" value="A"> <span><strong>A.</strong> {{ question.option_a }}</span></label>
+      <label class="option"><input type="radio" name="question_{{ question.id }}" value="B"> <span><strong>B.</strong> {{ question.option_b }}</span></label>
+      <label class="option"><input type="radio" name="question_{{ question.id }}" value="C"> <span><strong>C.</strong> {{ question.option_c }}</span></label>
+      <label class="option"><input type="radio" name="question_{{ question.id }}" value="D"> <span><strong>D.</strong> {{ question.option_d }}</span></label>
+      <label class="checkbox-row mt-12"><input type="checkbox" name="review_{{ question.id }}" value="1"> Mark for review</label>
+    </div>
+  {% empty %}
+    <div class="card empty"><strong>No questions available</strong>Published questions are required for this assessment.</div>
+  {% endfor %}
+  <div class="flex gap-12 wrap">
+    <button class="btn btn-primary" type="submit">Submit assessment</button>
+    <span class="small muted">Remaining time: <span class="timer">{{ seconds_left }}</span> seconds</span>
+  </div>
+</form>
+{% endblock %}

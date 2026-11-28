@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Manage Opportunities · SkillBridge{% endblock %}
+{% block breadcrumb %}Manage Opportunities{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Manage Opportunities</h1><p>Create, edit and remove job and internship postings.</p></div>
+  <a class="btn btn-secondary" href="{% url 'opportunities:portal' %}">View portal</a>
+</div>
+
+<div class="tabs">
+  <a class="tab {% if kind == 'job' %}active{% endif %}" href="{% url 'opportunities:manage_new' kind='job' %}">New job</a>
+  <a class="tab {% if kind == 'internship' %}active{% endif %}" href="{% url 'opportunities:manage_new' kind='internship' %}">New internship</a>
+</div>
+
+<div class="card mb-20">
+  <div class="card-head"><div><div class="card-title">{% if instance %}Edit {{ instance.title }}{% else %}Create a {{ kind }}{% endif %}</div><div class="card-sub">Fields are saved directly to the opportunity record</div></div></div>
+  <form method="post" action="{% if instance %}{% url 'opportunities:manage_edit' kind=kind pk=instance.id %}{% else %}{% url 'opportunities:manage_new' kind=kind %}{% endif %}">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+    {% endfor %}
+    <div class="flex gap-8">
+      <button class="btn btn-primary" type="submit">{% if instance %}Save changes{% else %}Create {{ kind }}{% endif %}</button>
+      {% if instance %}<a class="btn btn-secondary" href="{% url 'opportunities:manage' %}">Cancel</a>{% endif %}
+    </div>
+  </form>
+</div>
+
+<div class="card mb-20">
+  <div class="card-head"><div><div class="card-title">Jobs</div><div class="card-sub">{{ jobs|length }} posting(s)</div></div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Title</th><th>Company</th><th>Location</th><th>Mode</th><th>Deadline</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for job in jobs %}
+          <tr>
+            <td class="bold">{{ job.title }}</td>
+            <td>{{ job.company }}</td>
+            <td>{{ job.location }}</td>
+            <td>{{ job.get_work_mode_display }}</td>
+            <td>{{ job.deadline|date:"M d, Y"|default:"—" }}</td>
+            <td>
+              <div class="flex gap-8 wrap">
+                <a class="btn btn-secondary btn-sm" href="{% url 'opportunities:manage_edit' kind='job' pk=job.id %}">Edit</a>
+                <form method="post" action="{% url 'opportunities:manage_delete' kind='job' pk=job.id %}">{% csrf_token %}<button class="btn btn-danger btn-sm" type="submit" data-confirm="Delete this job?">Delete</button></form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="empty"><strong>No jobs yet</strong>Create one with the form above.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><div class="card-title">Internships</div><div class="card-sub">{{ internships|length }} posting(s)</div></div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Title</th><th>Company</th><th>Location</th><th>Mode</th><th>Deadline</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for internship in internships %}
+          <tr>
+            <td class="bold">{{ internship.title }}</td>
+            <td>{{ internship.company }}</td>
+            <td>{{ internship.location }}</td>
+            <td>{{ internship.get_work_mode_display }}</td>
+            <td>{{ internship.deadline|date:"M d, Y"|default:"—" }}</td>
+            <td>
+              <div class="flex gap-8 wrap">
+                <a class="btn btn-secondary btn-sm" href="{% url 'opportunities:manage_edit' kind='internship' pk=internship.id %}">Edit</a>
+                <form method="post" action="{% url 'opportunities:manage_delete' kind='internship' pk=internship.id %}">{% csrf_token %}<button class="btn btn-danger btn-sm" type="submit" data-confirm="Delete this internship?">Delete</button></form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="empty"><strong>No internships yet</strong>Create one with the form above.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

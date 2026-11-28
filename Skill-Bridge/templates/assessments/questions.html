@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Assessment Questions · SkillBridge{% endblock %}
+{% block breadcrumb %}Assessment Questions{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ assessment.title }}</h1><p>Add and maintain questions for this assessment.</p></div>
+  <div class="flex gap-8 wrap">
+    <a class="btn btn-secondary" href="{% url 'assessments:manage' %}">All assessments</a>
+    <a class="btn btn-secondary" href="{% url 'assessments:center' %}">Assessment center</a>
+  </div>
+</div>
+
+<div class="card mb-20">
+  <div class="card-head"><div><div class="card-title">{% if form.instance.pk %}Edit question{% else %}New question{% endif %}</div><div class="card-sub">Four options are required and one must be marked correct</div></div></div>
+  <form method="post" action="{% if form.instance.pk %}{% url 'assessments:question_edit' assessment_id=assessment.id pk=form.instance.pk %}{% else %}{% url 'assessments:questions' assessment_id=assessment.id %}{% endif %}">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+    {% endfor %}
+    <div class="flex gap-8">
+      <button class="btn btn-primary" type="submit">{% if form.instance.pk %}Save changes{% else %}Add question{% endif %}</button>
+      {% if form.instance.pk %}<a class="btn btn-secondary" href="{% url 'assessments:questions' assessment_id=assessment.id %}">Cancel</a>{% endif %}
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><div class="card-title">Question bank</div><div class="card-sub">{{ questions|length }} question(s)</div></div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Question</th><th>Correct choice</th><th>Marks</th><th>Difficulty</th><th>Order</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for question in questions %}
+          <tr>
+            <td class="small">{{ question.text|truncatechars:120 }}</td>
+            <td><span class="badge green">{{ question.correct_choice }}</span></td>
+            <td>{{ question.marks }}</td>
+            <td>{{ question.get_difficulty_display }}</td>
+            <td>{{ question.order }}</td>
+            <td><span class="badge {% if question.is_active %}green{% else %}gray{% endif %}">{% if question.is_active %}Active{% else %}Inactive{% endif %}</span></td>
+            <td>
+              <div class="flex gap-8 wrap">
+                <a class="btn btn-secondary btn-sm" href="{% url 'assessments:question_edit' assessment_id=assessment.id pk=question.id %}">Edit</a>
+                <form method="post" action="{% url 'assessments:question_delete' assessment_id=assessment.id pk=question.id %}">{% csrf_token %}<button class="btn btn-danger btn-sm" type="submit" data-confirm="Delete this question?">Delete</button></form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="empty"><strong>No questions yet</strong>Add one with the form above.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

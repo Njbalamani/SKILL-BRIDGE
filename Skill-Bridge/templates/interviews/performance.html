@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Interview Performance · SkillBridge{% endblock %}
+{% block breadcrumb %}Interview Performance{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Interview Performance</h1><p>Your recorded practice scores across all interview sessions.</p></div>
+  <a class="btn btn-secondary" href="{% url 'interviews:bank' %}">Question bank</a>
+</div>
+
+<div class="grid grid-3 mb-20">
+  <div class="card stat-card"><div class="stat-label">Average score</div><div class="stat-value">{{ average }}</div><div class="stat-hint">Across all practice sessions</div></div>
+  <div class="card stat-card"><div class="stat-label">Sessions</div><div class="stat-value">{{ sessions|length }}</div><div class="stat-hint">Recorded attempts</div></div>
+  <div class="card stat-card"><div class="stat-label">Latest score</div><div class="stat-value">{% for s in series %}{% if forloop.last %}{{ s.value }}{% endif %}{% empty %}0{% endfor %}</div><div class="stat-hint">Most recent session</div></div>
+</div>
+
+<div class="card mb-20">
+  <div class="card-head"><div><div class="card-title">Score trend</div><div class="card-sub">Session scores in chronological order</div></div><span class="badge blue">Line</span></div>
+  {% if series %}
+    <div class="chart-box"><canvas role="img" aria-label="Interview practice performance trend chart" data-chart='{"labels": [{% for s in series %}"{{ s.label|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}], "values": [{% for s in series %}{{ s.value|default:0|floatformat:0 }}{% if not forloop.last %},{% endif %}{% endfor %}]}' data-type="line"></canvas></div>
+  {% else %}
+    <div class="empty"><strong>No sessions recorded</strong>Complete a practice question to see your score trend.</div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-head"><div><div class="card-title">Session history</div><div class="card-sub">All sessions, oldest first</div></div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Question</th><th>Recorded</th><th>Evaluation</th><th>Score</th><th></th></tr></thead>
+      <tbody>
+        {% for session in sessions %}
+          <tr>
+            <td>{{ session.question_text|truncatechars:60 }}</td>
+            <td class="tiny muted">{{ session.created_at|date:"M d, Y H:i" }}</td>
+            <td>
+              {% if session.feedback_type == 'verified' %}<span class="badge green">Verified evaluation</span>
+              {% elif session.feedback_type == 'ai' %}<span class="badge blue">AI-generated feedback</span>
+              {% else %}<span class="badge amber">Self assessment</span>{% endif %}
+            </td>
+            <td>{% if session.score is not None %}<span class="badge">{{ session.score }}</span>{% else %}—{% endif %}</td>
+            <td><a class="btn btn-secondary btn-sm" href="{% url 'interviews:feedback' session_id=session.id %}">Details</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="empty"><strong>No sessions recorded</strong>Practice from the question bank to get started.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

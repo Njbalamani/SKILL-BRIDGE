@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Skill Analysis · SkillBridge{% endblock %}
+{% block breadcrumb %}Skill Analysis{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Skill Analysis</h1><p>Compare your recorded skills with the expectations of a target role.</p></div>
+  <span class="badge">Database-backed scoring</span>
+</div>
+
+<div class="grid grid-2 mb-20">
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Analyse a target role</div><div class="card-sub">Existing results stay in your history</div></div></div>
+    <form method="post" action="{% url 'students:skill_analysis' %}">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+      {% endfor %}
+      <button class="btn btn-primary" type="submit">Run analysis</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Active skill records</div><div class="card-sub">Evidence currently stored in your profile</div></div><a class="btn btn-secondary btn-sm" href="{% url 'students:profile' %}">Edit skills</a></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Skill</th><th>Level</th><th>Confidence</th><th>Score</th><th>Verified</th></tr></thead>
+        <tbody>
+          {% for item in active_skills %}
+            <tr><td class="bold">{{ item.skill.name|default:"—" }}</td><td>{{ item.get_level_display|default:"—" }}</td><td>{{ item.confidence|default:0 }}%</td><td>{{ item.score|default:0 }}</td><td>{{ item.mentor_verified|yesno:"Yes,No" }}</td></tr>
+          {% empty %}
+            <tr><td colspan="5" class="empty"><strong>No active skills</strong>Add skills in your profile before analysing a role.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% if analysis %}
+  <div class="alert alert-info">Scores, coverage and gaps are derived from recorded skills, assessments, projects and courses. {% if analysis.engine == 'gemini' %}Narrative guidance was refined by Gemini AI.{% else %}Guidance uses the rule-based fallback engine.{% endif %}</div>
+
+  <div class="card mb-20">
+    <div class="card-head">
+      <div><div class="card-title">{{ analysis.target_role|default:"Target role" }}{% if analysis.domain %} · {{ analysis.domain }}{% endif %}</div><div class="card-sub">Created {{ analysis.created_at|date:"M d, Y H:i" }}</div></div>
+      {% if analysis.engine == 'gemini' %}<span class="badge green">Gemini AI engine</span>{% else %}<span class="badge gray">Rule-based fallback</span>{% endif %}
+    </div>
+    <div class="grid grid-2">
+      <div class="ring-wrap">
+        <div class="ring" style="--p: {{ analysis.readiness_score|default:0 }}"><span>{{ analysis.readiness_score|default:0 }}%</span></div>
+        <div><div class="bold small">Readiness score</div><div class="tiny muted">Based on recorded evidence</div></div>
+      </div>
+      <div>
+        <div class="small muted mb-12">Skill coverage · {{ analysis.skill_coverage_percent|default:0 }}%</div>
+        <div class="progress green"><span style="width: {{ analysis.skill_coverage_percent|default:0 }}%"></span></div>
+      </div>
+    </div>
+    <p class="small muted mt-20">{{ analysis.summary|default:"No summary available." }}</p>
+  </div>
+
+  <div class="grid grid-2 mb-20">
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Missing skills</div><div class="card-sub">No evidence found in your records</div></div><span class="badge red">{{ analysis.missing_skills|length }}</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Skill</th><th>Required</th><th>Current</th><th>Priority</th></tr></thead>
+          <tbody>
+            {% for item in analysis.missing_skills %}
+              <tr><td class="bold">{{ item.skill|default:"—" }}</td><td>{{ item.required_level|default:"—" }}</td><td>{{ item.current_level|default:"not recorded" }}</td><td><span class="badge {% if item.impact == 'high' %}red{% else %}amber{% endif %}">{{ item.impact|default:"medium"|title }}</span></td></tr>
+            {% empty %}
+              <tr><td colspan="4" class="empty"><strong>No missing skills</strong>Every expected skill has a record.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Weak skills</div><div class="card-sub">Recorded but below role expectation</div></div><span class="badge amber">{{ analysis.weak_skills|length }}</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Skill</th><th>Current / required</th><th>Score</th><th>Priority</th></tr></thead>
+          <tbody>
+            {% for item in analysis.weak_skills %}
+              <tr><td class="bold">{{ item.skill|default:"—" }}</td><td>{{ item.current_level|default:"—" }} → {{ item.required_level|default:"—" }}</td><td>{{ item.score|default:0 }}</td><td><span class="badge {% if item.impact == 'high' %}red{% else %}amber{% endif %}">{{ item.impact|default:"medium"|title }}</span></td></tr>
+            {% empty %}
+              <tr><td colspan="4" class="empty"><strong>No weak skills</strong>Recorded skills meet expected levels.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-2 mb-20">
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Priority order</div><div class="card-sub">Ranked focus areas from the analysis</div></div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Skill</th><th>Reason</th><th>Target</th><th>Impact</th></tr></thead>
+          <tbody>
+            {% for item in analysis.priorities %}
+              <tr><td class="bold">{{ item.rank|default:forloop.counter }}</td><td class="bold">{{ item.skill|default:"—" }}</td><td class="small muted">{{ item.reason|default:"—"|truncatechars:90 }}</td><td>{{ item.target_level|default:"—" }}</td><td><span class="badge {% if item.impact == 'high' %}red{% else %}amber{% endif %}">{{ item.impact|default:"medium"|title }}</span></td></tr>
+            {% empty %}
+              <tr><td colspan="5" class="empty"><strong>No priorities</strong>No focus areas were identified.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Recorded evidence</div><div class="card-sub">Skills and scores used as analysis input</div></div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Skill</th><th>Score</th><th>Level</th><th>Source</th></tr></thead>
+          <tbody>
+            {% for item in analysis.current_skills %}
+              <tr><td class="bold">{{ item.name|default:"—" }}</td><td>{{ item.score|default:0 }}</td><td>{{ item.level|default:"—" }}</td><td class="tiny muted">{{ item.source|default:"record" }}</td></tr>
+            {% empty %}
+              <tr><td colspan="4" class="empty"><strong>No recorded evidence</strong>Add skills or assessment results to improve accuracy.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-20">
+    <div class="card-head"><div><div class="card-title">Weekly plan</div><div class="card-sub">Study blocks generated for your focus skills</div></div></div>
+    <div class="grid grid-3">
+      {% for week in analysis.weekly_plan %}
+        <div class="card">
+          <div class="card-head"><div><div class="card-title">Week {{ week.week|default:forloop.counter }}</div><div class="card-sub">{{ week.focus_skill|default:"General preparation" }}</div></div><span class="badge blue">Plan</span></div>
+          <ul class="small muted">
+            {% for topic in week.topics %}<li>{{ topic }}</li>{% empty %}<li>No individual topics were provided.</li>{% endfor %}
+          </ul>
+          <div class="tiny mt-12"><span class="bold">Assignment:</span> {{ week.assignment|default:"—" }}</div>
+          <div class="tiny muted mt-12"><span class="bold">Milestone:</span> {{ week.milestone|default:"—" }}</div>
+        </div>
+      {% empty %}
+        <div class="empty"><strong>No weekly plan</strong>Run a new analysis to generate study blocks.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="grid grid-2 mb-20">
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Recommended courses</div><div class="card-sub">Matched to priority skills</div></div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Course</th><th>Provider</th><th>Level</th><th>Hours</th><th></th></tr></thead>
+          <tbody>
+            {% for course in courses %}
+              <tr><td class="bold">{{ course.title|default:"—" }}</td><td>{{ course.provider|default:"—" }}</td><td>{{ course.get_level_display|default:"—" }}</td><td>{{ course.duration_hours|default:0 }}</td><td>{% if course.external_url %}<a class="btn btn-secondary btn-sm" href="{{ course.external_url }}">Open</a>{% endif %}</td></tr>
+            {% empty %}
+              <tr><td colspan="5" class="empty"><strong>No matching courses</strong>Catalogued courses for focus skills will appear here.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if analysis.recommended_courses %}
+        <div class="mt-20 tiny muted">Recommendation reasons: {% for item in analysis.recommended_courses %}{{ item.title|default:"Course" }} ({{ item.for_skill|default:"priority skill" }}){% if not forloop.last %} · {% endif %}{% endfor %}</div>
+      {% endif %}
+    </div>
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Suggestions</div><div class="card-sub">Actionable next steps</div></div></div>
+      {% for suggestion in analysis.suggestions %}
+        <div class="list-item"><div class="list-icon">✦</div><div class="small">{{ suggestion }}</div></div>
+      {% empty %}
+        <div class="empty"><strong>No suggestions</strong>No additional guidance was generated.</div>
+      {% endfor %}
+    </div>
+  </div>
+{% else %}
+  <div class="card"><div class="empty"><strong>No analysis yet</strong>Choose a target role above to generate your first gap analysis.</div></div>
+{% endif %}
+
+<div class="card mt-20">
+  <div class="card-head"><div><div class="card-title">Analysis history</div><div class="card-sub">Your ten most recent analyses</div></div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Target role</th><th>Domain</th><th>Engine</th><th>Created</th><th>Readiness</th><th></th></tr></thead>
+      <tbody>
+        {% for item in history %}
+          <tr>
+            <td class="bold">{{ item.target_role|default:"—" }}</td>
+            <td>{{ item.domain|default:"—" }}</td>
+            <td>{% if item.engine == 'gemini' %}<span class="badge green">Gemini</span>{% else %}<span class="badge gray">Fallback</span>{% endif %}</td>
+            <td class="tiny muted">{{ item.created_at|date:"M d, Y H:i" }}</td>
+            <td>{{ item.readiness_score|default:0 }}</td>
+            <td><a class="btn btn-secondary btn-sm" href="{% url 'students:skill_analysis_detail' analysis_id=item.id %}">View</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="empty"><strong>No history</strong>Completed analyses will be listed here.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

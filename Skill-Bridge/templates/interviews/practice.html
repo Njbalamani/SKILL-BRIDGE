@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Practice Interview · SkillBridge{% endblock %}
+{% block breadcrumb %}Mock Interview Practice{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{% if question %}Practice: {{ question.question|truncatechars:60 }}{% else %}Custom Practice Question{% endif %}</h1>
+    <p>Write your answer, then receive structured feedback from the configured AI engine.</p>
+  </div>
+  <a class="btn btn-secondary" href="{% url 'interviews:bank' %}">Question bank</a>
+</div>
+
+<div class="alert alert-info">Feedback is generated from your recorded answer and is practice guidance, not a recruiter evaluation.</div>
+
+<div class="grid grid-2 mb-20">
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Your answer</div><div class="card-sub">Submit to generate a scored review</div></div><span class="badge blue">Practice</span></div>
+    <form method="post" action="">
+      {% csrf_token %}
+      {% if question %}<input type="hidden" name="question_id" value="{{ question.id }}">{% endif %}
+      <input type="hidden" name="duration_seconds" value="0">
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        {% if field.name != 'duration_seconds' %}
+          <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+        {% endif %}
+      {% endfor %}
+      <button class="btn btn-primary btn-block" type="submit">Generate feedback</button>
+    </form>
+  </div>
+
+  {% if question %}
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Question guidance</div><div class="card-sub">{{ question.get_category_display }} · {{ question.get_difficulty_display }}</div></div></div>
+      <div class="question-card">
+        <div class="bold mb-12">{{ question.question }}</div>
+        {% if question.domain %}<div class="small muted mb-12">Domain: {{ question.domain }}</div>{% endif %}
+        {% if question.role %}<div class="small muted mb-12">Target role: {{ question.role }}</div>{% endif %}
+        {% if question.sample_answer %}
+          <details class="mb-12">
+            <summary class="small">Sample answer</summary>
+            <p class="small muted mt-12">{{ question.sample_answer|linebreaksbr }}</p>
+          </details>
+        {% endif %}
+        {% if question.tips %}
+          <details>
+            <summary class="small">Tips</summary>
+            <p class="small muted mt-12">{{ question.tips|linebreaksbr }}</p>
+          </details>
+        {% endif %}
+      </div>
+      {% if question.is_ai_generated %}<span class="badge amber">AI-generated question</span>{% endif %}
+    </div>
+  {% else %}
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Custom question</div><div class="card-sub">No bank question selected</div></div></div>
+      <div class="empty"><strong>Write your own prompt</strong>Enter the question you want to practise in the form, or choose one from the question bank.</div>
+      <a class="btn btn-secondary btn-block mt-12" href="{% url 'interviews:bank' %}">Browse questions</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

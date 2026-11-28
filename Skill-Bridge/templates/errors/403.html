@@ -1,0 +1,21 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070a14">
+  <meta name="description" content="SkillBridge access denied">
+  <title>Access denied · SkillBridge</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#070a14;color:#edf0ff;font-family:Inter,system-ui,sans-serif}
+    .box{width:min(92vw,520px);padding:42px;border:1px solid #232947;border-radius:22px;background:linear-gradient(160deg,#11162c,#0a0e1d);text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+    .code{font-size:64px;font-weight:800;letter-spacing:-4px;background:linear-gradient(90deg,#7c5cff,#22d3ee);-webkit-background-clip:text;color:transparent}
+    h1{font-size:22px;margin:8px 0}p{color:#aeb8dc;line-height:1.6}a{display:inline-block;margin-top:18px;padding:12px 20px;border-radius:11px;background:#7c5cff;color:#fff;text-decoration:none;font-weight:700}
+  </style>
+</head>
+<body>
+  <div class="box"><div class="code">403</div><h1>Access denied</h1><p>You do not have permission to view this page. Sign in with an account that has access, or return to your workspace.</p><a href="/dashboard/">Go to dashboard</a></div>
+</body>
+</html>

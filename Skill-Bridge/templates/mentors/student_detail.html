@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}{{ student.user.full_name }} · Mentor View · SkillBridge{% endblock %}
+{% block breadcrumb %}Student Detail{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ student.user.full_name }}</h1><p>{{ student.user.email }} · {{ student.department|default:"Department not set" }} · Student ID {{ student.student_id|default:student.id }}</p></div>
+  <a class="btn btn-secondary" href="{% url 'mentors:students' %}">My students</a>
+</div>
+
+<div class="grid grid-4 mb-20">
+  <div class="card stat-card"><div class="stat-label">Career readiness</div><div class="stat-value">{{ stats.career_readiness|default:0 }}</div><div class="stat-hint">Weighted readiness score</div></div>
+  <div class="card stat-card"><div class="stat-label">Skill score</div><div class="stat-value">{{ stats.skill_score|default:0 }}</div><div class="stat-hint">{{ stats.skill_count|default:0 }} skill(s) · {{ stats.verified_skill_count|default:0 }} verified</div></div>
+  <div class="card stat-card"><div class="stat-label">Assessment average</div><div class="stat-value">{{ stats.assessment_average|default:0 }}</div><div class="stat-hint">{{ stats.assessment_count|default:0 }} completed attempt(s)</div></div>
+  <div class="card stat-card"><div class="stat-label">Resume score</div><div class="stat-value">{{ stats.resume_score|default:0 }}</div><div class="stat-hint">{{ stats.resume_count|default:0 }} resume(s) recorded</div></div>
+  <div class="card stat-card"><div class="stat-label">Courses completed</div><div class="stat-value">{{ stats.completed_courses|default:0 }}</div><div class="stat-hint">{{ stats.in_progress_courses|default:0 }} in progress</div></div>
+  <div class="card stat-card"><div class="stat-label">Applications</div><div class="stat-value">{{ stats.applications_count|default:0 }}</div><div class="stat-hint">Tracked applications</div></div>
+  <div class="card stat-card"><div class="stat-label">Projects and certifications</div><div class="stat-value">{{ stats.project_count|default:0 }} / {{ stats.certification_count|default:0 }}</div><div class="stat-hint">Recorded profile items</div></div>
+  <div class="card stat-card"><div class="stat-label">Roadmap progress</div><div class="stat-value">{{ stats.roadmap_progress|default:0 }}</div><div class="stat-hint">Active roadmap tasks</div></div>
+</div>
+
+<div class="grid grid-3 mb-20">
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Add task</div><div class="card-sub">Assigned to {{ student.user.full_name }}</div></div></div>
+    <form method="post" action="">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="task">
+      {{ task_form.non_field_errors }}
+      {% for field in task_form %}
+        <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+      {% endfor %}
+      <button class="btn btn-primary btn-block" type="submit">Save task</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Add feedback</div><div class="card-sub">Recorded guidance for this student</div></div></div>
+    <form method="post" action="">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="feedback">
+      {{ feedback_form.non_field_errors }}
+      {% for field in feedback_form %}
+        <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+      {% endfor %}
+      <button class="btn btn-primary btn-block" type="submit">Save feedback</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Schedule session</div><div class="card-sub">Mentoring session details</div></div></div>
+    <form method="post" action="">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="session">
+      {{ session_form.non_field_errors }}
+      {% for field in session_form %}
+        <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+      {% endfor %}
+      <button class="btn btn-primary btn-block" type="submit">Schedule session</button>
+    </form>
+  </div>
+</div>
+
+<div class="grid grid-3">
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Tasks</div><div class="card-sub">{{ tasks|length }} task(s)</div></div></div>
+    {% for task in tasks %}
+      <div class="question-card">
+        <div class="flex between align-center gap-8 wrap mb-12"><span class="bold">{{ task.title }}</span><span class="badge {% if task.status == 'completed' %}green{% elif task.status == 'in_progress' %}blue{% else %}amber{% endif %}">{{ task.get_status_display }}</span></div>
+        {% if task.description %}<div class="small muted mb-12">{{ task.description|linebreaksbr }}</div>{% endif %}
+        <div class="tiny muted">Due: {{ task.due_date|date:"M d, Y"|default:"—" }}</div>
+        {% if task.student_remarks %}<div class="small muted mt-12">Student remarks: {{ task.student_remarks }}</div>{% endif %}
+        <div class="tiny muted mt-12">Assigned by {{ task.mentor.user.full_name }}</div>
+      </div>
+    {% empty %}
+      <div class="empty"><strong>No tasks</strong>Add a task with the form above.</div>
+    {% endfor %}
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Feedback</div><div class="card-sub">{{ feedback|length }} entry(ies)</div></div></div>
+    {% for item in feedback %}
+      <div class="question-card">
+        <div class="flex between align-center gap-8 wrap mb-12"><span class="badge blue">{{ item.rating }} / 5</span><span class="tiny muted">{{ item.created_at|date:"M d, Y" }}</span></div>
+        {% if item.strengths %}<div class="small mb-12"><span class="bold">Strengths:</span> {{ item.strengths|linebreaksbr }}</div>{% endif %}
+        {% if item.areas_to_improve %}<div class="small mb-12"><span class="bold">Improve:</span> {{ item.areas_to_improve|linebreaksbr }}</div>{% endif %}
+        {% if item.comments %}<div class="small muted mb-12">{{ item.comments|linebreaksbr }}</div>{% endif %}
+        <div class="tiny muted">By {{ item.mentor.user.full_name }}</div>
+      </div>
+    {% empty %}
+      <div class="empty"><strong>No feedback</strong>Record feedback with the form above.</div>
+    {% endfor %}
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Sessions</div><div class="card-sub">{{ sessions|length }} session(s)</div></div></div>
+    {% for item in sessions %}
+      <div class="question-card">
+        <div class="flex between align-center gap-8 wrap mb-12"><span class="bold">{{ item.topic|default:"Mentoring session" }}</span><span class="badge {% if item.status == 'completed' %}green{% elif item.status == 'cancelled' %}red{% else %}blue{% endif %}">{{ item.get_status_display }}</span></div>
+        <div class="small muted">{{ item.scheduled_at|date:"M d, Y H:i" }} · {{ item.duration_minutes }} minute(s)</div>
+        {% if item.meeting_link %}<div class="tiny mt-12"><a href="{{ item.meeting_link }}">Meeting link</a></div>{% endif %}
+        {% if item.notes %}<div class="small muted mt-12">{{ item.notes|linebreaksbr }}</div>{% endif %}
+        <div class="tiny muted mt-12">With {{ item.mentor.user.full_name }}</div>
+      </div>
+    {% empty %}
+      <div class="empty"><strong>No sessions</strong>Schedule a session with the form above.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

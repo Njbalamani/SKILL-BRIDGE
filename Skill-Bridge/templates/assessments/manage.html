@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Manage Assessments · SkillBridge{% endblock %}
+{% block breadcrumb %}Manage Assessments{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Manage Assessments</h1><p>Create assessments and maintain their question banks.</p></div>
+  <a class="btn btn-secondary" href="{% url 'assessments:center' %}">Assessment center</a>
+</div>
+
+<div class="card mb-20">
+  <div class="card-head"><div><div class="card-title">{% if form.instance.pk %}Edit assessment{% else %}New assessment{% endif %}</div><div class="card-sub">Published assessments appear in the student center</div></div></div>
+  <form method="post" action="{% if form.instance.pk %}{% url 'assessments:manage_edit' pk=form.instance.pk %}{% else %}{% url 'assessments:manage' %}{% endif %}">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+    {% endfor %}
+    <div class="flex gap-8">
+      <button class="btn btn-primary" type="submit">{% if form.instance.pk %}Save changes{% else %}Create assessment{% endif %}</button>
+      {% if form.instance.pk %}<a class="btn btn-secondary" href="{% url 'assessments:manage' %}">Cancel</a>{% endif %}
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><div class="card-title">Existing assessments</div><div class="card-sub">{{ assessments|length }} record(s)</div></div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Title</th><th>Category</th><th>Duration</th><th>Passing score</th><th>Questions</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for assessment in assessments %}
+          <tr>
+            <td class="bold">{{ assessment.title }}</td>
+            <td>{{ assessment.get_category_display }}</td>
+            <td>{{ assessment.duration_minutes }} min</td>
+            <td>{{ assessment.passing_score }}%</td>
+            <td>{{ assessment.question_count }}</td>
+            <td><span class="badge {% if assessment.is_active %}green{% else %}gray{% endif %}">{% if assessment.is_active %}Active{% else %}Inactive{% endif %}</span></td>
+            <td>
+              <div class="flex gap-8 wrap">
+                <a class="btn btn-secondary btn-sm" href="{% url 'assessments:manage_edit' pk=assessment.id %}">Edit</a>
+                <a class="btn btn-primary btn-sm" href="{% url 'assessments:questions' assessment_id=assessment.id %}">Questions</a>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="empty"><strong>No assessments yet</strong>Create one with the form above.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

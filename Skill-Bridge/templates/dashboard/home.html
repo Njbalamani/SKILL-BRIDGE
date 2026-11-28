@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · SkillBridge{% endblock %}
+{% block breadcrumb %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{% if dashboard_type == 'student' %}Your growth workspace{% elif dashboard_type == 'mentor' %}Mentoring workspace{% elif dashboard_type == 'placement' %}Placement workspace{% else %}Platform overview{% endif %}</h1>
+    <p>Figures are calculated live from platform records.</p>
+  </div>
+  <span class="badge">{{ request.user.get_role_display|default:"Member" }}</span>
+</div>
+
+{% if dashboard_type == 'student' %}
+  <div class="grid grid-4 mb-20">
+    <div class="card stat-card"><div class="stat-label">Skill score</div><div class="stat-value">{{ stats.skill_score|default:0 }}</div><div class="stat-hint">{{ stats.skill_count|default:0 }} recorded skills · {{ stats.verified_skill_count|default:0 }} verified</div></div>
+    <div class="card stat-card"><div class="stat-label">Courses completed</div><div class="stat-value">{{ stats.completed_courses|default:0 }}</div><div class="stat-hint">{{ stats.in_progress_courses|default:0 }} in progress</div></div>
+    <div class="card stat-card"><div class="stat-label">Pending tasks</div><div class="stat-value">{{ stats.pending_tasks|default:0 }}</div><div class="stat-hint">Learning tasks still open</div></div>
+    <div class="card stat-card"><div class="stat-label">Resume score</div><div class="stat-value">{{ stats.resume_score|default:0 }}</div><div class="stat-hint">{{ stats.resume_count|default:0 }} resume upload(s)</div></div>
+    <div class="card stat-card"><div class="stat-label">Career readiness</div><div class="stat-value">{{ stats.career_readiness|default:0 }}</div><div class="stat-hint">Weighted from your records</div></div>
+    <div class="card stat-card"><div class="stat-label">Assessment average</div><div class="stat-value">{{ stats.assessment_average|default:0 }}</div><div class="stat-hint">{{ stats.assessment_count|default:0 }} completed assessment(s)</div></div>
+    <div class="card stat-card"><div class="stat-label">Applications</div><div class="stat-value">{{ stats.applications_count|default:0 }}</div><div class="stat-hint">Tracked job applications</div></div>
+    <div class="card stat-card"><div class="stat-label">Profile completion</div><div class="stat-value">{{ stats.profile_completion|default:0 }}</div><div class="stat-hint">Profile evidence score</div></div>
+  </div>
+
+  <div class="grid grid-2 mb-20">
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Career readiness</div><div class="card-sub">Target: 100 across every signal</div></div><span class="badge green">Live</span></div>
+      <div class="ring-wrap">
+        <div class="ring" style="--p: {{ stats.career_readiness|default:0 }}"><span>{{ stats.career_readiness|default:0 }}%</span></div>
+        <div>
+          <div class="small muted mb-12">Profile completion</div>
+          <div class="progress mb-12"><span style="width: {{ stats.profile_completion|default:0 }}%"></span></div>
+          <div class="small muted mb-12">Active roadmap progress</div>
+          <div class="progress green"><span style="width: {{ stats.roadmap_progress|default:0 }}%"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Skills &amp; readiness vs target</div><div class="card-sub">Every bar is a recorded score; target is 100</div></div><span class="badge">Score</span></div>
+      <div class="chart-box small">
+        <canvas role="img" aria-label="SkillBridge dashboard analytics chart" data-chart='{"labels": ["Skill score", "Profile completion", "Career readiness", "Assessment average", "Resume score", "Roadmap progress"], "values": [{{ stats.skill_score|default:0 }}, {{ stats.profile_completion|default:0 }}, {{ stats.career_readiness|default:0 }}, {{ stats.assessment_average|default:0 }}, {{ stats.resume_score|default:0 }}, {{ stats.roadmap_progress|default:0 }}]}' data-type="bar" data-gradient="true"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-2 mb-20">
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Upcoming assessments</div><div class="card-sub">From your recorded attempts</div></div><a class="btn btn-secondary btn-sm" href="{% url 'assessments:center' %}">Open centre</a></div>
+      {% for item in stats.upcoming_assessments %}
+        <div class="list-item">
+          <div class="list-icon">◷</div>
+          <div><strong class="small">{{ item.title|default:"Assessment" }}</strong><div class="tiny muted">Due {{ item.deadline|date:"M d, Y H:i" }} · {{ item.seconds_left|default:0 }}s left</div></div>
+          <a class="btn btn-primary btn-sm" href="{% url 'assessments:center' %}">Start</a>
+        </div>
+      {% empty %}
+        <div class="empty"><strong>No upcoming assessments</strong>New attempts with deadlines will appear here.</div>
+      {% endfor %}
+    </div>
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Your footprint</div><div class="card-sub">Counts derived from your records</div></div></div>
+      <div class="list-item"><span class="small muted">Projects</span><span class="bold">{{ stats.project_count|default:0 }}</span></div>
+      <div class="list-item"><span class="small muted">Certifications</span><span class="bold">{{ stats.certification_count|default:0 }}</span></div>
+      <div class="list-item"><span class="small muted">Skill assessments</span><span class="bold">{{ stats.skill_assessment_count|default:0 }}</span></div>
+      <div class="list-item"><span class="small muted">Mentor feedback</span><span class="bold">{{ stats.mentor_feedback_count|default:0 }}</span></div>
+      <div class="list-item"><span class="small muted">Applications by status</span>
+        <span class="tiny muted">{% for key, value in stats.applications_by_status.items %}{{ key|default:"unknown" }}: {{ value }}{% if not forloop.last %} · {% endif %}{% empty %}None yet{% endfor %}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Quick links</div><div class="card-sub">Jump into any student module</div></div></div>
+    <div class="grid grid-4">
+      <a class="card" href="{% url 'students:profile' %}"><div class="stat-icon mb-12">◉</div><strong class="small">My Profile</strong><div class="tiny muted">Skills, projects, goals</div></a>
+      <a class="card" href="{% url 'students:skill_analysis' %}"><div class="stat-icon mb-12">✦</div><strong class="small">Skill Analysis</strong><div class="tiny muted">Gaps and priorities</div></a>
+      <a class="card" href="{% url 'students:roadmap' %}"><div class="stat-icon mb-12">⌁</div><strong class="small">Career Roadmap</strong><div class="tiny muted">Weekly learning plan</div></a>
+      <a class="card" href="{% url 'students:resume' %}"><div class="stat-icon mb-12">▤</div><strong class="small">Resume Analyzer</strong><div class="tiny muted">Completeness and skills</div></a>
+      <a class="card" href="{% url 'students:analytics' %}"><div class="stat-icon mb-12">▥</div><strong class="small">Progress Analytics</strong><div class="tiny muted">Charts and history</div></a>
+      <a class="card" href="{% url 'assessments:center' %}"><div class="stat-icon mb-12">◷</div><strong class="small">Assessments</strong><div class="tiny muted">Timed practice</div></a>
+      <a class="card" href="{% url 'opportunities:portal' %}"><div class="stat-icon mb-12">▣</div><strong class="small">Job Portal</strong><div class="tiny muted">Jobs and internships</div></a>
+      <a class="card" href="{% url 'interviews:bank' %}"><div class="stat-icon mb-12">◐</div><strong class="small">Mock Interview</strong><div class="tiny muted">Question bank</div></a>
+      <a class="card" href="{% url 'mentors:my_guidance' %}"><div class="stat-icon mb-12">♧</div><strong class="small">Mentor Guidance</strong><div class="tiny muted">Feedback and tasks</div></a>
+      <a class="card" href="{% url 'assessments:analytics' %}"><div class="stat-icon mb-12">▥</div><strong class="small">Performance</strong><div class="tiny muted">Assessment analytics</div></a>
+    </div>
+  </div>
+
+{% elif dashboard_type == 'mentor' %}
+  <div class="grid grid-4 mb-20">
+    <div class="card stat-card"><div class="stat-label">Active students</div><div class="stat-value">{{ stats.active_students|default:0 }}</div><div class="stat-hint">Current assignments</div></div>
+    <div class="card stat-card"><div class="stat-label">Pending tasks</div><div class="stat-value">{{ stats.pending_tasks|default:0 }}</div><div class="stat-hint">Tasks you assigned</div></div>
+    <div class="card stat-card"><div class="stat-label">Upcoming sessions</div><div class="stat-value">{{ stats.upcoming_sessions|default:0 }}</div><div class="stat-hint">Scheduled meetings</div></div>
+    <div class="card stat-card"><div class="stat-label">Average rating</div><div class="stat-value">{{ stats.average_rating|default:0 }}</div><div class="stat-hint">{{ stats.feedback_count|default:0 }} feedback record(s)</div></div>
+    <div class="card stat-card"><div class="stat-label">Avg student readiness</div><div class="stat-value">{{ stats.average_student_readiness|default:0 }}</div><div class="stat-hint">Mean of assigned students</div></div>
+  </div>
+
+  <div class="grid grid-2 mb-20">
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Next sessions</div><div class="card-sub">Scheduled and in the future</div></div><a class="btn btn-secondary btn-sm" href="{% url 'interviews:review' %}">Reviews</a></div>
+      {% for session in stats.next_sessions %}
+        <div class="list-item"><div class="list-icon">◷</div><div><strong class="small">{{ session.topic|default:"Mentoring session" }}</strong><div class="tiny muted">{{ session.student.user.full_name|default:"Student" }} · {{ session.scheduled_at|date:"M d, Y H:i" }} · {{ session.duration_minutes|default:0 }} min</div></div>{% if session.meeting_link %}<a class="btn btn-primary btn-sm" href="{{ session.meeting_link }}">Join</a>{% endif %}</div>
+      {% empty %}
+        <div class="empty"><strong>No sessions scheduled</strong>Upcoming meetings with students will appear here.</div>
+      {% endfor %}
+    </div>
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Assigned students</div><div class="card-sub">Active mentoring assignments</div></div><a class="btn btn-secondary btn-sm" href="{% url 'mentors:students' %}">View all</a></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Student</th><th>Department</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for assignment in stats.students %}
+              <tr><td class="bold">{{ assignment.student.user.full_name|default:"Student" }}</td><td>{{ assignment.student.department|default:"—" }}</td><td><span class="badge blue">{{ assignment.get_status_display|default:"Active" }}</span></td></tr>
+            {% empty %}
+              <tr><td colspan="3" class="empty"><strong>No active students</strong>Assignments will appear here.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+{% elif dashboard_type == 'placement' %}
+  <div class="grid grid-4 mb-20">
+    <div class="card stat-card"><div class="stat-label">Total students</div><div class="stat-value">{{ stats.total_students|default:0 }}</div><div class="stat-hint">Student profiles</div></div>
+    <div class="card stat-card"><div class="stat-label">Eligible students</div><div class="stat-value">{{ stats.eligible_students|default:0 }}</div><div class="stat-hint">Marked placement eligible</div></div>
+    <div class="card stat-card"><div class="stat-label">Placed students</div><div class="stat-value">{{ stats.placed_students|default:0 }}</div><div class="stat-hint">Selected applications</div></div>
+    <div class="card stat-card"><div class="stat-label">Placement rate</div><div class="stat-value">{{ stats.placement_rate|default:0 }}%</div><div class="stat-hint">Placed / total students</div></div>
+    <div class="card stat-card"><div class="stat-label">Active jobs</div><div class="stat-value">{{ stats.active_jobs|default:0 }}</div><div class="stat-hint">Live job postings</div></div>
+    <div class="card stat-card"><div class="stat-label">Active internships</div><div class="stat-value">{{ stats.active_internships|default:0 }}</div><div class="stat-hint">Live internship postings</div></div>
+    <div class="card stat-card"><div class="stat-label">Applications</div><div class="stat-value">{{ stats.total_applications|default:0 }}</div><div class="stat-hint">All tracked applications</div></div>
+    <div class="card stat-card"><div class="stat-label">Assessment average</div><div class="stat-value">{{ stats.average_assessment|default:0 }}</div><div class="stat-hint">Across completed attempts</div></div>
+  </div>
+
+  <div class="grid grid-2 mb-20">
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Students by department</div><div class="card-sub">Grouped from student profiles</div></div><a class="btn btn-secondary btn-sm" href="{% url 'placements:students' %}">Records</a></div>
+      {% if stats.by_department %}
+        <div class="chart-box"><canvas role="img" aria-label="SkillBridge dashboard analytics chart" data-chart='{"labels": [{% for row in stats.by_department %}"{{ row.department|default:"Unspecified"|escapejs }}"{% if not forloop.last %}, {% endif %}{% endfor %}], "values": [{% for row in stats.by_department %}{{ row.total|default:0 }}{% if not forloop.last %}, {% endif %}{% endfor %}]}' data-type="bar" data-gradient="true"></canvas></div>
+      {% else %}
+        <div class="empty"><strong>No department data</strong>Student profiles will populate this chart.</div>
+      {% endif %}
+    </div>
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Applications by status</div><div class="card-sub">Grouped from application records</div></div><a class="btn btn-secondary btn-sm" href="{% url 'placements:applications' %}">Applications</a></div>
+      {% if stats.by_status %}
+        <div class="chart-box"><canvas role="img" aria-label="SkillBridge dashboard analytics chart" data-chart='{"labels": [{% for key, value in stats.by_status.items %}"{{ key|default:"unknown"|escapejs }}"{% if not forloop.last %}, {% endif %}{% endfor %}], "values": [{% for key, value in stats.by_status.items %}{{ value|default:0 }}{% if not forloop.last %}, {% endif %}{% endfor %}]}' data-type="doughnut"></canvas></div>
+      {% else %}
+        <div class="empty"><strong>No application data</strong>Application statuses will populate this chart.</div>
+      {% endif %}
+    </div>
+  </div>
+
+{% else %}
+  <div class="grid grid-4 mb-20">
+    <div class="card stat-card"><div class="stat-label">Total users</div><div class="stat-value">{{ stats.total_users|default:0 }}</div><div class="stat-hint">{{ stats.active_users|default:0 }} active</div></div>
+    <div class="card stat-card"><div class="stat-label">Students</div><div class="stat-value">{{ stats.students|default:0 }}</div><div class="stat-hint">{{ stats.student_profiles|default:0 }} student profiles</div></div>
+    <div class="card stat-card"><div class="stat-label">Mentors</div><div class="stat-value">{{ stats.mentors|default:0 }}</div><div class="stat-hint">Registered mentors</div></div>
+    <div class="card stat-card"><div class="stat-label">Placement officers</div><div class="stat-value">{{ stats.placement_officers|default:0 }}</div><div class="stat-hint">Registered officers</div></div>
+    <div class="card stat-card"><div class="stat-label">Courses</div><div class="stat-value">{{ stats.courses|default:0 }}</div><div class="stat-hint">{{ stats.skills|default:0 }} catalogued skills</div></div>
+    <div class="card stat-card"><div class="stat-label">Assessments</div><div class="stat-value">{{ stats.assessments|default:0 }}</div><div class="stat-hint">{{ stats.questions|default:0 }} questions</div></div>
+    <div class="card stat-card"><div class="stat-label">Audit logs</div><div class="stat-value">{{ stats.audit_logs|default:0 }}</div><div class="stat-hint">Recorded actions</div></div>
+    <div class="card stat-card"><div class="stat-label">Opportunities</div><div class="stat-value">{{ stats.jobs|default:0 }}</div><div class="stat-hint">{{ stats.internships|default:0 }} internships</div></div>
+  </div>
+
+  <div class="grid grid-2 mb-20">
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Role breakdown</div><div class="card-sub">Users grouped by role</div></div><a class="btn btn-secondary btn-sm" href="{% url 'admin_portal:users' %}">Manage</a></div>
+      {% if stats.role_breakdown %}
+        <div class="chart-box"><canvas role="img" aria-label="SkillBridge dashboard analytics chart" data-chart='{"labels": [{% for row in stats.role_breakdown %}"{{ row.role|default:"unknown"|escapejs }}"{% if not forloop.last %}, {% endif %}{% endfor %}], "values": [{% for row in stats.role_breakdown %}{{ row.count|default:0 }}{% if not forloop.last %}, {% endif %}{% endfor %}]}' data-type="doughnut"></canvas></div>
+      {% else %}
+        <div class="empty"><strong>No users yet</strong>Role data will appear once accounts are created.</div>
+      {% endif %}
+    </div>
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Monthly signups</div><div class="card-sub">Last 12 months from account timestamps</div></div><span class="badge blue">Line</span></div>
+      {% if stats.monthly_signups %}
+        <div class="chart-box"><canvas role="img" aria-label="SkillBridge dashboard analytics chart" data-chart='{"labels": [{% for row in stats.monthly_signups %}"{{ row.month|default:""|escapejs }}"{% if not forloop.last %}, {% endif %}{% endfor %}], "values": [{% for row in stats.monthly_signups %}{{ row.count|default:0 }}{% if not forloop.last %}, {% endif %}{% endfor %}]}' data-type="line"></canvas></div>
+      {% else %}
+        <div class="empty"><strong>No signup history</strong>Account activity will populate this chart.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Recent activity</div><div class="card-sub">Latest audit log records</div></div><a class="btn btn-secondary btn-sm" href="{% url 'admin_portal:activity' %}">All logs</a></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>When</th><th>User</th><th>Action</th><th>Resource</th><th>Details</th></tr></thead>
+        <tbody>
+          {% for log in stats.recent_activity %}
+            <tr><td class="tiny muted">{{ log.created_at|date:"M d, Y H:i" }}</td><td>{{ log.user.full_name|default:"System" }}</td><td><span class="badge blue">{{ log.action|default:"—" }}</span></td><td>{{ log.resource|default:"—" }}</td><td class="small muted">{{ log.description|default:"—"|truncatechars:90 }}</td></tr>
+          {% empty %}
+            <tr><td colspan="5" class="empty"><strong>No audit activity</strong>Actions will be recorded here.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Job Portal · SkillBridge{% endblock %}
+{% block breadcrumb %}Job Portal{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Job Portal</h1><p>Browse active jobs and internships, save opportunities and track applications internally.</p></div>
+  {% if can_manage %}<a class="btn btn-secondary" href="{% url 'opportunities:manage' %}">Manage opportunities</a>{% endif %}
+</div>
+
+<div class="card mb-20">
+  <div class="card-head"><div><div class="card-title">Search &amp; filters</div><div class="card-sub">Your submitted values are kept in the form</div></div></div>
+  <form method="get" action="{% url 'opportunities:portal' %}">
+    <div class="grid grid-3">
+      <div class="field"><label for="filter-q">Keyword</label><input id="filter-q" type="text" name="q" value="{{ filters.q }}" placeholder="Title or company"></div>
+      <div class="field"><label for="filter-kind">Opportunity type</label><select id="filter-kind" name="kind">
+        <option value="all" {% if filters.kind == 'all' %}selected{% endif %}>All opportunities</option>
+        <option value="job" {% if filters.kind == 'job' %}selected{% endif %}>Jobs</option>
+        <option value="internship" {% if filters.kind == 'internship' %}selected{% endif %}>Internships</option>
+      </select></div>
+      <div class="field"><label for="filter-location">Location</label><input id="filter-location" type="text" name="location" value="{{ filters.location }}" placeholder="City or region"></div>
+      <div class="field"><label for="filter-skill">Skill</label><input id="filter-skill" type="text" name="skill" value="{{ filters.skill }}" placeholder="e.g. Python"></div>
+      <div class="field"><label for="filter-mode">Work mode</label><select id="filter-mode" name="mode">
+        <option value="" {% if filters.mode == '' %}selected{% endif %}>Any work mode</option>
+        <option value="onsite" {% if filters.mode == 'onsite' %}selected{% endif %}>On-site</option>
+        <option value="remote" {% if filters.mode == 'remote' %}selected{% endif %}>Remote</option>
+        <option value="hybrid" {% if filters.mode == 'hybrid' %}selected{% endif %}>Hybrid</option>
+      </select></div>
+    </div>
+    <div class="flex gap-8">
+      <button class="btn btn-primary" type="submit">Apply filters</button>
+      <a class="btn btn-secondary" href="{% url 'opportunities:portal' %}">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="grid grid-2">
+  {% for entry in entries %}
+    {% with item=entry.object %}
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title"><a href="{% url 'opportunities:detail' kind=entry.kind pk=item.id %}">{{ item.title }}</a></div>
+            <div class="card-sub">{{ item.company }}</div>
+          </div>
+          <div class="flex gap-8 wrap">
+            <span class="badge blue">{{ entry.kind|capfirst }}</span>
+            {% if entry.saved %}<span class="badge green">Saved</span>{% endif %}
+            {% if entry.application %}<span class="badge amber">{{ entry.application.get_status_display }}</span>{% endif %}
+          </div>
+        </div>
+        <div class="small muted mb-12">
+          {{ item.location|default:"Location not specified" }} · {{ item.get_work_mode_display }}
+          {% if item.deadline %} · Deadline {{ item.deadline|date:"M d, Y" }}{% endif %}
+        </div>
+        <div class="tiny muted mb-12">
+          {% for skill in item.skills.all %}<span class="badge gray">{{ skill.name }}</span>{% if not forloop.last %} {% endif %}{% empty %}No skills listed{% endfor %}
+        </div>
+        <div class="small bold mb-12">
+          {% if entry.kind == 'job' %}
+            {% if item.salary_min %}INR {{ item.salary_min }}{% if item.salary_max %} - {{ item.salary_max }}{% endif %} per year{% else %}Salary not disclosed{% endif %}
+          {% else %}
+            {% if item.stipend %}INR {{ item.stipend }} per month{% else %}Stipend not disclosed{% endif %}
+            {% if item.is_paid %}<span class="badge green">Paid</span>{% else %}<span class="badge gray">Unpaid</span>{% endif %}
+          {% endif %}
+        </div>
+        {% if request.user.role == 'student' %}
+          <div class="flex gap-8 wrap mt-12">
+            <form method="post" action="{% url 'opportunities:save' kind=entry.kind pk=item.id %}">{% csrf_token %}<button class="btn btn-secondary btn-sm" type="submit">{% if entry.saved %}Unsave{% else %}Save{% endif %}</button></form>
+            <form method="post" action="{% url 'opportunities:apply' kind=entry.kind pk=item.id %}">{% csrf_token %}<button class="btn btn-primary btn-sm" type="submit">{% if entry.application %}Update status{% else %}Track application{% endif %}</button></form>
+            <a class="btn btn-ghost btn-sm" href="{% url 'opportunities:detail' kind=entry.kind pk=item.id %}">View details</a>
+          </div>
+        {% else %}
+          <a class="btn btn-secondary btn-sm mt-12" href="{% url 'opportunities:detail' kind=entry.kind pk=item.id %}">View details</a>
+        {% endif %}
+      </div>
+    {% endwith %}
+  {% empty %}
+    <div class="card empty"><strong>No opportunities found</strong>Adjust your filters or check back for new postings.</div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Resume Analyzer · SkillBridge{% endblock %}
+{% block breadcrumb %}Resume Analyzer{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Resume Analyzer</h1><p>Upload a PDF or DOCX resume for completeness, skill coverage and job-description compatibility feedback.</p></div>
+  <span class="badge amber">Advisory feedback</span>
+</div>
+
+<div class="card mb-20">
+  <div class="card-head"><div><div class="card-title">Analyse a resume</div><div class="card-sub">PDF or DOCX only, up to 5 MB</div></div></div>
+  <form method="post" action="{% url 'students:resume' %}" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="grid grid-3">
+      {% for field in form %}
+        <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+      {% endfor %}
+    </div>
+    <button class="btn btn-primary" type="submit">Analyse resume</button>
+  </form>
+</div>
+
+{% if analysis %}
+  <div class="alert alert-warning">Automated heuristic and AI feedback is advisory only. It is not a recruiter decision, grade or verified credential; scores come from the uploaded text and your job context.</div>
+
+  <div class="card mb-20">
+    <div class="card-head">
+      <div><div class="card-title">{{ analysis.resume.original_name|default:"Resume" }}</div><div class="card-sub">Role context: {{ analysis.job_role|default:"Not specified" }} · Analysed {{ analysis.created_at|date:"M d, Y H:i" }}</div></div>
+      {% if analysis.engine == 'gemini' %}<span class="badge green">Google Gemini</span>{% else %}<span class="badge gray">Rule-based fallback</span>{% endif %}
+    </div>
+    <div class="grid grid-2">
+      <div class="ring-wrap">
+        <div class="ring" style="--p: {{ analysis.completeness_score|default:0 }}"><span>{{ analysis.completeness_score|default:0 }}%</span></div>
+        <div><div class="bold small">Completeness score</div><div class="tiny muted">Sections, skills and formatting signals</div></div>
+      </div>
+      {% if analysis.compatibility_score != None %}
+        <div class="ring-wrap">
+          <div class="ring" style="--p: {{ analysis.compatibility_score }}"><span>{{ analysis.compatibility_score }}%</span></div>
+          <div><div class="bold small">Compatibility score</div><div class="tiny muted">Match against target role or pasted description</div></div>
+        </div>
+      {% else %}
+        <div class="empty"><strong>No compatibility score</strong>Add a job role or description to enable this metric.</div>
+      {% endif %}
+    </div>
+    <p class="small muted mt-20">{{ analysis.summary|default:"No summary available." }}</p>
+    {% if analysis.job_description %}<div class="code-note mt-12">Job description: {{ analysis.job_description|truncatechars:220 }}</div>{% endif %}
+  </div>
+
+  <div class="grid grid-2 mb-20">
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Detected skills</div><div class="card-sub">Found in the resume text</div></div><span class="badge green">{{ analysis.detected_skills|length }}</span></div>
+      {% for skill in analysis.detected_skills %}<span class="badge green mb-12">{{ skill }}</span>{% empty %}<div class="empty"><strong>No skills detected</strong>Add a dedicated technical skills section.</div>{% endfor %}
+    </div>
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Missing skills</div><div class="card-sub">Expected by the target role or description</div></div><span class="badge red">{{ analysis.missing_skills|length }}</span></div>
+      {% for skill in analysis.missing_skills %}<span class="badge red mb-12">{{ skill }}</span>{% empty %}<div class="empty"><strong>No missing skills</strong>No target-specific gaps were found.</div>{% endfor %}
+    </div>
+  </div>
+
+  <div class="grid grid-2 mb-20">
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Missing sections</div><div class="card-sub">Common resume sections not detected</div></div><span class="badge amber">{{ analysis.missing_sections|length }}</span></div>
+      {% for section in analysis.missing_sections %}<div class="list-item"><div class="list-icon">▤</div><div class="small">{{ section }}</div></div>{% empty %}<div class="empty"><strong>All common sections detected</strong>No structural gaps were found.</div>{% endfor %}
+    </div>
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Suggestions</div><div class="card-sub">Prioritised improvements</div></div></div>
+      {% for item in analysis.suggestions %}<div class="list-item"><div class="list-icon">✦</div><div class="small">{{ item }}</div></div>{% empty %}<div class="empty"><strong>No suggestions</strong>No extra guidance was generated.</div>{% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Writing &amp; grammar checks</div><div class="card-sub">Heuristic checks from extracted text</div></div><span class="badge gray">{{ analysis.grammar_issues|length }}</span></div>
+    {% for issue in analysis.grammar_issues %}<div class="list-item"><div class="list-icon">✓</div><div class="small">{{ issue }}</div></div>{% empty %}<div class="empty"><strong>No issues flagged</strong>No heuristic writing issues were detected.</div>{% endfor %}
+  </div>
+{% else %}
+  <div class="card"><div class="empty"><strong>No analysis yet</strong>Upload a resume above to see completeness, skill coverage and advisory feedback.</div></div>
+{% endif %}
+
+<div class="card mt-20">
+  <div class="card-head"><div><div class="card-title">Analysis history</div><div class="card-sub">Your ten most recent analyses</div></div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Resume</th><th>Role</th><th>Engine</th><th>Completeness</th><th>Compatibility</th><th>Created</th><th></th></tr></thead>
+      <tbody>
+        {% for item in history %}
+          <tr>
+            <td class="bold">{{ item.resume.original_name|default:"Resume" }}</td>
+            <td>{{ item.job_role|default:"—" }}</td>
+            <td>{% if item.engine == 'gemini' %}<span class="badge green">Gemini</span>{% else %}<span class="badge gray">Fallback</span>{% endif %}</td>
+            <td>{{ item.completeness_score|default:0 }}</td>
+            <td>{{ item.compatibility_score|default_if_none:"—" }}</td>
+            <td class="tiny muted">{{ item.created_at|date:"M d, Y H:i" }}</td>
+            <td><a class="btn btn-secondary btn-sm" href="{% url 'students:resume_detail' analysis_id=item.id %}">View</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="empty"><strong>No history</strong>Completed analyses will be listed here.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

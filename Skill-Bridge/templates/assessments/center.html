@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Assessment Center · SkillBridge{% endblock %}
+{% block breadcrumb %}Assessment Center{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Assessment Center</h1><p>Timed aptitude and technical assessments with instant results.</p></div>
+  <a class="btn btn-secondary" href="{% url 'assessments:analytics' %}">View performance</a>
+</div>
+
+{% if not assessments %}<div class="card empty mb-20"><strong>No assessments available</strong>Published assessments will appear below.</div>{% endif %}
+
+<div class="grid grid-2 mb-20">
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Aptitude assessments</div><div class="card-sub">Reasoning, quantitative, verbal and analytical practice</div></div><span class="badge blue">Aptitude</span></div>
+    {% for category in categories %}
+      {% if category.is_aptitude %}
+        <div class="card-title mt-12 mb-12">{{ category.label }}</div>
+        {% for assessment in assessments %}
+          {% if assessment.category == category.value %}
+            <div class="question-card">
+              <div class="flex between align-center gap-8 wrap">
+                <div><strong class="small">{{ assessment.title }}</strong><div class="tiny muted">{{ assessment.duration_minutes }} min · Passing score {{ assessment.passing_score }}%</div></div>
+                <span class="badge">{{ assessment.question_count }} question(s)</span>
+              </div>
+              <div class="small muted mb-12">{{ assessment.description|truncatechars:130|default:"No description provided." }}</div>
+              <form method="post" action="{% url 'assessments:start' pk=assessment.id %}">{% csrf_token %}<button class="btn btn-primary btn-sm" type="submit">Start assessment</button></form>
+            </div>
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+    {% empty %}
+      <div class="empty"><strong>No categories defined</strong>Assessments will appear once categories are available.</div>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Technical assessments</div><div class="card-sub">Programming, databases and computer fundamentals</div></div><span class="badge">Technical</span></div>
+    {% for category in categories %}
+      {% if not category.is_aptitude %}
+        <div class="card-title mt-12 mb-12">{{ category.label }}</div>
+        {% for assessment in assessments %}
+          {% if assessment.category == category.value %}
+            <div class="question-card">
+              <div class="flex between align-center gap-8 wrap">
+                <div><strong class="small">{{ assessment.title }}</strong><div class="tiny muted">{{ assessment.duration_minutes }} min · Passing score {{ assessment.passing_score }}%</div></div>
+                <span class="badge">{{ assessment.question_count }} question(s)</span>
+              </div>
+              <div class="small muted mb-12">{{ assessment.description|truncatechars:130|default:"No description provided." }}</div>
+              <form method="post" action="{% url 'assessments:start' pk=assessment.id %}">{% csrf_token %}<button class="btn btn-primary btn-sm" type="submit">Start assessment</button></form>
+            </div>
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+    {% empty %}
+      <div class="empty"><strong>No categories defined</strong>Assessments will appear once categories are available.</div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><div class="card-title">Your recent attempts</div><div class="card-sub">Latest 15 recorded attempts</div></div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Assessment</th><th>Started</th><th>Status</th><th>Score</th><th>Percentage</th><th>Result</th></tr></thead>
+      <tbody>
+        {% for attempt in history %}
+          <tr>
+            <td class="bold">{{ attempt.assessment.title }}</td>
+            <td>{{ attempt.started_at|date:"M d, Y H:i" }}</td>
+            <td><span class="badge {% if attempt.status == 'completed' %}green{% elif attempt.status == 'expired' %}red{% else %}amber{% endif %}">{{ attempt.get_status_display }}</span></td>
+            <td>{{ attempt.score }} / {{ attempt.max_score }}</td>
+            <td>{{ attempt.percentage|floatformat:2 }}%</td>
+            <td><a class="btn btn-secondary btn-sm" href="{% url 'assessments:result' attempt_id=attempt.id %}">View result</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="empty"><strong>No attempts yet</strong>Start an assessment above to see your history.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

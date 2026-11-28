@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Platform Config · SkillBridge{% endblock %}
+{% block breadcrumb %}Platform Config{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Platform Config</h1><p>Add or update platform settings stored in the database.</p></div>
+  <a class="btn btn-secondary" href="{% url 'admin_portal:activity' %}">Audit logs</a>
+</div>
+
+<div class="grid grid-4 mb-20">
+  <div class="card stat-card"><div class="stat-label">Total users</div><div class="stat-value">{{ stats.total_users|default:0 }}</div><div class="stat-hint">All accounts</div></div>
+  <div class="card stat-card"><div class="stat-label">Courses</div><div class="stat-value">{{ stats.courses|default:0 }}</div><div class="stat-hint">Catalogue entries</div></div>
+  <div class="card stat-card"><div class="stat-label">Assessments</div><div class="stat-value">{{ stats.assessments|default:0 }}</div><div class="stat-hint">Recorded assessments</div></div>
+  <div class="card stat-card"><div class="stat-label">Questions</div><div class="stat-value">{{ stats.questions|default:0 }}</div><div class="stat-hint">Assessment questions</div></div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Setting form</div><div class="card-sub">Existing keys are updated when saved</div></div></div>
+    <form method="post" action="{% url 'admin_portal:settings' %}">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+      {% endfor %}
+      <button class="btn btn-primary btn-block" type="submit">Save setting</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Platform settings</div><div class="card-sub">{{ settings|length }} setting(s)</div></div></div>
+    {% for item in settings %}
+      <div class="question-card">
+        <div class="flex between align-center gap-8 wrap mb-12"><span class="bold code-note">{{ item.key }}</span><span class="tiny muted">{{ item.updated_at|date:"M d, Y H:i" }}</span></div>
+        <div class="small mb-12">{{ item.value|linebreaksbr|default:"—" }}</div>
+        {% if item.description %}<div class="small muted">{{ item.description|linebreaksbr }}</div>{% endif %}
+      </div>
+    {% empty %}
+      <div class="empty"><strong>No settings</strong>Add a setting with the form alongside.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Audit Logs · SkillBridge{% endblock %}
+{% block breadcrumb %}Audit Logs{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Audit Logs</h1><p>Search recorded platform actions and their context.</p></div>
+  <a class="btn btn-secondary" href="{% url 'admin_portal:settings' %}">Platform config</a>
+</div>
+
+<div class="grid grid-4 mb-20">
+  <div class="card stat-card"><div class="stat-label">Audit logs</div><div class="stat-value">{{ stats.audit_logs|default:0 }}</div><div class="stat-hint">Recorded actions</div></div>
+  <div class="card stat-card"><div class="stat-label">Total users</div><div class="stat-value">{{ stats.total_users|default:0 }}</div><div class="stat-hint">Accounts on the platform</div></div>
+  <div class="card stat-card"><div class="stat-label">Jobs</div><div class="stat-value">{{ stats.jobs|default:0 }}</div><div class="stat-hint">Recorded postings</div></div>
+  <div class="card stat-card"><div class="stat-label">Internships</div><div class="stat-value">{{ stats.internships|default:0 }}</div><div class="stat-hint">Recorded postings</div></div>
+</div>
+
+<div class="card mb-20">
+  <div class="card-head"><div><div class="card-title">Search logs</div><div class="card-sub">Filter by text, resource, email or action</div></div></div>
+  <form method="get" action="{% url 'admin_portal:activity' %}">
+    <div class="grid grid-3">
+      <div class="field">
+        <label for="id_q">Search term</label>
+        <input type="text" name="q" id="id_q" value="{{ request.GET.q|default:'' }}" placeholder="Description, resource or email">
+      </div>
+      <div class="field">
+        <label for="id_action">Action</label>
+        <select name="action" id="id_action">
+          <option value="">All actions</option>
+          {% for action in actions %}<option value="{{ action }}" {% if request.GET.action == action %}selected{% endif %}>{{ action }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field flex align-center gap-8">
+        <button class="btn btn-primary" type="submit">Search</button>
+        <a class="btn btn-secondary" href="{% url 'admin_portal:activity' %}">Reset</a>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><div class="card-title">Recent activity</div><div class="card-sub">{{ logs|length }} log(s) shown</div></div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>When</th><th>User</th><th>Action</th><th>Resource</th><th>Object</th><th>Description</th><th>IP</th></tr></thead>
+      <tbody>
+        {% for log in logs %}
+          <tr>
+            <td class="tiny muted">{{ log.created_at|date:"M d, Y H:i" }}</td>
+            <td>{{ log.user.email|default:"System" }}</td>
+            <td><span class="badge blue">{{ log.action }}</span></td>
+            <td>{{ log.resource|default:"—" }}</td>
+            <td>{{ log.object_id|default:"—" }}</td>
+            <td class="small muted">{{ log.description|default:"—"|truncatechars:90 }}</td>
+            <td class="tiny muted">{{ log.ip_address|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="empty"><strong>No audit logs found</strong>Adjust the search filters to see more activity.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

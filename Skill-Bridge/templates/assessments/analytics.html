@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Assessment Analytics · SkillBridge{% endblock %}
+{% block breadcrumb %}Assessment Analytics{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Assessment Analytics</h1><p>Performance across your completed assessment attempts.</p></div>
+  <a class="btn btn-secondary" href="{% url 'assessments:center' %}">Assessment center</a>
+</div>
+
+<div class="grid grid-4 mb-20">
+  <div class="card stat-card"><div class="stat-label">Completed attempts</div><div class="stat-value">{{ attempts|length }}</div><div class="stat-hint">Recorded results</div></div>
+  <div class="card stat-card"><div class="stat-label">Latest percentage</div><div class="stat-value">{% for attempt in attempts|slice:':1' %}{{ attempt.percentage|floatformat:0 }}{% empty %}0{% endfor %}%</div><div class="stat-hint">Most recent attempt</div></div>
+  <div class="card stat-card"><div class="stat-label">Categories</div><div class="stat-value">{{ category_average|length }}</div><div class="stat-hint">With completed attempts</div></div>
+  <div class="card stat-card"><div class="stat-label">Data points</div><div class="stat-value">{{ series|length }}</div><div class="stat-hint">Scores over time</div></div>
+</div>
+
+<div class="grid grid-2 mb-20">
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Scores over time</div><div class="card-sub">Percentage for each completed attempt</div></div><span class="badge blue">Line</span></div>
+    {% if series %}
+      <div class="chart-box"><canvas role="img" aria-label="Assessment performance analytics chart" data-chart='{"labels": [{% for item in series %}"{{ item.label|default:"Attempt"|escapejs }}"{% if not forloop.last %}, {% endif %}{% endfor %}], "values": [{% for item in series %}{{ item.value|default:0|floatformat:2 }}{% if not forloop.last %}, {% endif %}{% endfor %}]}' data-type="line"></canvas></div>
+    {% else %}
+      <div class="empty"><strong>No completed attempts</strong>Finish an assessment to build this chart.</div>
+    {% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Average by category</div><div class="card-sub">Mean percentage for each assessment category</div></div><span class="badge">Bar</span></div>
+    {% if category_average %}
+      <div class="chart-box"><canvas role="img" aria-label="Assessment performance analytics chart" data-chart='{"labels": [{% for item in category_average %}"{{ item.assessment__category|default:"Category"|escapejs }}"{% if not forloop.last %}, {% endif %}{% endfor %}], "values": [{% for item in category_average %}{{ item.average|default:0|floatformat:2 }}{% if not forloop.last %}, {% endif %}{% endfor %}]}' data-type="bar" data-gradient="true"></canvas></div>
+    {% else %}
+      <div class="empty"><strong>No category data</strong>Category averages appear after completed attempts.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><div class="card-title">Attempt history</div><div class="card-sub">All completed attempts</div></div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Assessment</th><th>Category</th><th>Submitted</th><th>Score</th><th>Percentage</th><th>Result</th><th></th></tr></thead>
+      <tbody>
+        {% for attempt in attempts %}
+          <tr>
+            <td class="bold">{{ attempt.assessment.title }}</td>
+            <td>{{ attempt.assessment.get_category_display }}</td>
+            <td>{{ attempt.submitted_at|date:"M d, Y H:i"|default:"—" }}</td>
+            <td>{{ attempt.score }} / {{ attempt.max_score }}</td>
+            <td>{{ attempt.percentage|floatformat:2 }}%</td>
+            <td><span class="badge {% if attempt.passed %}green{% else %}red{% endif %}">{{ attempt.passed|yesno:'Passed,Not passed' }}</span></td>
+            <td><a class="btn btn-secondary btn-sm" href="{% url 'assessments:result' attempt_id=attempt.id %}">Details</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="empty"><strong>No attempts yet</strong>Completed assessments will be listed here.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

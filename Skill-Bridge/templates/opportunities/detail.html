@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Opportunity Details · SkillBridge{% endblock %}
+{% block breadcrumb %}Opportunity Details{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ opportunity.title }}</h1><p>{{ opportunity.company }} · {{ opportunity.location }}</p></div>
+  <a class="btn btn-secondary" href="{% url 'opportunities:portal' %}">Back to portal</a>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head">
+      <div><div class="card-title">Opportunity details</div><div class="card-sub">{{ kind|capfirst }} posting</div></div>
+      <div class="flex gap-8 wrap">
+        <span class="badge blue">{{ opportunity.get_work_mode_display }}</span>
+        {% if saved %}<span class="badge green">Saved</span>{% endif %}
+        {% if application %}<span class="badge amber">{{ application.get_status_display }}</span>{% endif %}
+      </div>
+    </div>
+    <div class="list-item"><span class="small muted">Company</span><span class="bold">{{ opportunity.company }}</span></div>
+    <div class="list-item"><span class="small muted">Location</span><span>{{ opportunity.location }}</span></div>
+    <div class="list-item"><span class="small muted">Work mode</span><span>{{ opportunity.get_work_mode_display }}</span></div>
+    <div class="list-item"><span class="small muted">Deadline</span><span>{% if opportunity.deadline %}{{ opportunity.deadline|date:"M d, Y" }}{% else %}Not specified{% endif %}</span></div>
+    {% if kind == 'job' %}
+      <div class="list-item"><span class="small muted">Employment</span><span>{{ opportunity.get_employment_type_display }}</span></div>
+      <div class="list-item"><span class="small muted">Experience</span><span>{{ opportunity.experience_years }} year(s)</span></div>
+      <div class="list-item"><span class="small muted">Salary</span><span>{% if opportunity.salary_min %}INR {{ opportunity.salary_min }}{% if opportunity.salary_max %} - {{ opportunity.salary_max }}{% endif %} per year{% else %}Not disclosed{% endif %}</span></div>
+    {% else %}
+      <div class="list-item"><span class="small muted">Duration</span><span>{{ opportunity.duration_months }} month(s)</span></div>
+      <div class="list-item"><span class="small muted">Stipend</span><span>{% if opportunity.stipend %}INR {{ opportunity.stipend }} per month{% else %}Not disclosed{% endif %}</span></div>
+      <div class="list-item"><span class="small muted">Paid</span><span>{% if opportunity.is_paid %}Yes{% else %}No{% endif %}</span></div>
+    {% endif %}
+    <div class="mt-20">
+      <div class="card-title mb-12">Skills</div>
+      <div class="tiny muted">{% for skill in opportunity.skills.all %}<span class="badge gray">{{ skill.name }}</span>{% if not forloop.last %} {% endif %}{% empty %}No skills listed{% endfor %}</div>
+    </div>
+    <div class="mt-20">
+      <div class="card-title mb-12">Description</div>
+      <div class="small muted">{{ opportunity.description|default:"No description provided."|linebreaksbr }}</div>
+    </div>
+    <div class="mt-20">
+      <div class="card-title mb-12">Requirements</div>
+      <div class="small muted">{{ opportunity.requirements|default:"No requirements provided."|linebreaksbr }}</div>
+    </div>
+    {% if can_manage %}
+      <div class="flex gap-8 wrap mt-20">
+        <a class="btn btn-secondary btn-sm" href="{% url 'opportunities:manage_edit' kind=kind pk=opportunity.id %}">Edit posting</a>
+        <form method="post" action="{% url 'opportunities:manage_delete' kind=kind pk=opportunity.id %}">{% csrf_token %}<button class="btn btn-danger btn-sm" type="submit" data-confirm="Delete this opportunity?">Delete posting</button></form>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Your application tracker</div><div class="card-sub">Internal records only</div></div></div>
+    <div class="alert alert-info">Statuses are tracked internally; SkillBridge does not submit applications on your behalf.</div>
+    {% if student %}
+      <div class="flex gap-8 wrap mb-20">
+        <form method="post" action="{% url 'opportunities:save' kind=kind pk=opportunity.id %}">{% csrf_token %}<button class="btn btn-secondary btn-sm" type="submit">{% if saved %}Remove from saved{% else %}Save opportunity{% endif %}</button></form>
+        <form method="post" action="{% url 'opportunities:apply' kind=kind pk=opportunity.id %}">{% csrf_token %}<button class="btn btn-primary btn-sm" type="submit">{% if application %}Update application{% else %}Mark as applied{% endif %}</button></form>
+      </div>
+      {% if application %}
+        <div class="list-item"><span class="small muted">Current status</span><span class="badge amber">{{ application.get_status_display }}</span></div>
+        <div class="list-item"><span class="small muted">Application date</span><span>{{ application.application_date|date:"M d, Y"|default:"Not set" }}</span></div>
+        <div class="list-item"><span class="small muted">Resume</span><span>{{ application.resume|default:"Not linked" }}</span></div>
+        <div class="mt-20">
+          <div class="card-title mb-12">Update status</div>
+          <form method="post" action="{% url 'opportunities:update_status' pk=application.id %}">
+            {% csrf_token %}
+            <div class="field"><label for="application-status">Status</label><select id="application-status" name="status">
+              {% for value, label in status_choices %}<option value="{{ value }}" {% if application.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select></div>
+            <div class="field"><label for="application-notes">Notes</label><textarea id="application-notes" name="notes" rows="3" placeholder="Private notes about this application">{{ application.notes }}</textarea></div>
+            <button class="btn btn-primary" type="submit">Save status</button>
+          </form>
+        </div>
+      {% else %}
+        <div class="empty"><strong>No application tracked</strong>Use the button above to record an application in your tracker.</div>
+      {% endif %}
+    {% else %}
+      <div class="empty"><strong>Student access required</strong>Sign in with a student profile to save or track this opportunity.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

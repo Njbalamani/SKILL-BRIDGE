@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Create account · SkillBridge{% endblock %}
+{% block breadcrumb %}Registration{% endblock %}
+{% block content %}
+<div class="auth-page" style="margin:-30px;min-height:calc(100vh - 72px)">
+  <div class="auth-side">
+    <a href="{% url 'landing' %}" class="brand"><div class="brand-mark">SB</div><div><div class="brand-name">Skill<span>Bridge</span></div><div class="brand-sub">Career Intelligence</div></div></a>
+    <h2>Your next career move starts <span class="gradient-text">here.</span></h2>
+    <p>Create your account to map your skills, follow a personalised roadmap and prepare with assessments and mock interviews.</p>
+    <div class="card mt-30"><div class="card-title mb-12">What you get immediately</div><div class="small muted">✓ Structured student profile<br>✓ AI-assisted skill gap analysis<br>✓ Timed assessments and interview practice<br>✓ Application and mentor tracking</div></div>
+  </div>
+  <div class="auth-form-side">
+    <div class="auth-card">
+      <h1>Create your account</h1><p class="muted small mb-20">Students and mentors can self-register. Placement officer accounts are provisioned by administrators.</p>
+      {% if form.non_field_errors %}<div class="alert alert-error">{{ form.non_field_errors }}</div>{% endif %}
+      <form method="post" novalidate>{% csrf_token %}
+        <div class="field">{{ form.full_name.label_tag }}{{ form.full_name }} {{ form.full_name.errors }}</div>
+        <div class="field">{{ form.email.label_tag }}{{ form.email }} {{ form.email.errors }}</div>
+        <div class="grid grid-2">
+          <div class="field">{{ form.department.label_tag }}{{ form.department }} {{ form.department.errors }}</div>
+          <div class="field">{{ form.phone.label_tag }}{{ form.phone }} {{ form.phone.errors }}</div>
+        </div>
+        <div class="field">{{ form.role.label_tag }}{{ form.role }} {{ form.role.errors }}</div>
+        <div class="grid grid-2">
+          <div class="field">{{ form.password1.label_tag }}{{ form.password1 }} {{ form.password1.errors }}</div>
+          <div class="field">{{ form.password2.label_tag }}{{ form.password2 }} {{ form.password2.errors }}</div>
+        </div>
+        <div class="field checkbox-row">{{ form.terms }} <label for="id_terms">I agree to the terms and privacy policy</label></div>
+        {{ form.terms.errors }}
+        <button class="btn btn-primary btn-block" type="submit">Create account →</button>
+      </form>
+      <div class="form-divider">Already have an account?</div>
+      <a class="btn btn-secondary btn-block" href="{% url 'accounts:login' %}">Sign in instead</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Settings · SkillBridge{% endblock %}
+{% block breadcrumb %}Settings{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Settings</h1><p>Update your account details, change your password and review your recent audit activity.</p></div>
+  <a class="btn btn-secondary" href="{% url 'core:notifications' %}">Notifications</a>
+</div>
+
+<div class="grid grid-2 mb-20">
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Profile details</div><div class="card-sub">Email is managed by your administrator</div></div></div>
+    <form method="post" action="{% url 'settings_portal:settings' %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="profile">
+      {{ profile_form.non_field_errors }}
+      {% for field in profile_form %}
+        <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+      {% endfor %}
+      <button class="btn btn-primary" type="submit">Save profile</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Change password</div><div class="card-sub">You will be asked to sign in again</div></div></div>
+    <form method="post" action="{% url 'settings_portal:settings' %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="password">
+      {{ password_form.non_field_errors }}
+      {% for field in password_form %}
+        <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+      {% endfor %}
+      <button class="btn btn-primary" type="submit">Change password</button>
+    </form>
+  </div>
+</div>
+
+<div class="card mb-20">
+  <div class="card-head"><div><div class="card-title">Platform settings</div><div class="card-sub">Active configuration values</div></div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Key</th><th>Value</th><th>Description</th></tr></thead>
+      <tbody>
+        {% for item in settings %}
+          <tr><td class="bold">{{ item.key|default:"—" }}</td><td class="code-note">{{ item.value|default:"—" }}</td><td class="small muted">{{ item.description|default:"—" }}</td></tr>
+        {% empty %}
+          <tr><td colspan="3" class="empty"><strong>No platform settings</strong>Configuration values will appear here.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><div class="card-title">Recent audit activity</div><div class="card-sub">Your ten most recent recorded actions</div></div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>When</th><th>Action</th><th>Resource</th><th>Object</th><th>Details</th><th>IP</th></tr></thead>
+      <tbody>
+        {% for log in recent_logs %}
+          <tr>
+            <td class="tiny muted">{{ log.created_at|date:"M d, Y H:i" }}</td>
+            <td><span class="badge blue">{{ log.action|default:"—" }}</span></td>
+            <td>{{ log.resource|default:"—" }}</td>
+            <td>{{ log.object_id|default:"—" }}</td>
+            <td class="small muted">{{ log.description|default:"—"|truncatechars:90 }}</td>
+            <td class="tiny muted">{{ log.ip_address|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="empty"><strong>No audit activity</strong>Your actions will be recorded here.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Mentors &amp; Students · SkillBridge{% endblock %}
+{% block breadcrumb %}Mentors &amp; Students{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Mentors &amp; Students</h1><p>Read-only overview of mentor profiles and student records.</p></div>
+  <a class="btn btn-secondary" href="{% url 'admin_portal:users' %}">Users &amp; roles</a>
+</div>
+
+<div class="alert alert-info">Student assignment is managed by mentors from their own workspace.</div>
+
+<div class="card mb-20">
+  <div class="card-head"><div><div class="card-title">Mentor profiles</div><div class="card-sub">{{ mentors|length }} mentor(s)</div></div><a class="btn btn-secondary btn-sm" href="{% url 'mentors:students' %}">Mentor workspace</a></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Name</th><th>Email</th><th>Title</th><th>Organisation</th><th>Expertise</th><th>Capacity</th></tr></thead>
+      <tbody>
+        {% for mentor in mentors %}
+          <tr>
+            <td class="bold">{{ mentor.user.full_name }}</td>
+            <td>{{ mentor.user.email }}</td>
+            <td>{{ mentor.title|default:"—" }}</td>
+            <td>{{ mentor.organisation|default:"—" }}</td>
+            <td>
+              {% for skill in mentor.expertise.all %}<span class="badge gray">{{ skill.name }}</span>{% empty %}<span class="muted small">—</span>{% endfor %}
+            </td>
+            <td>{{ mentor.max_students }} student(s)</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="empty"><strong>No mentor profiles</strong>Mentor profiles appear when mentor accounts complete them.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><div class="card-title">Students</div><div class="card-sub">{{ students|length }} student profile(s)</div></div><a class="btn btn-secondary btn-sm" href="{% url 'placements:students' %}">Placement records</a></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Name</th><th>Email</th><th>Student ID</th><th>Department</th><th>CGPA</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for student in students %}
+          <tr>
+            <td class="bold">{{ student.user.full_name }}</td>
+            <td>{{ student.user.email }}</td>
+            <td>{{ student.student_id|default:"—" }}</td>
+            <td>{{ student.department|default:"—" }}</td>
+            <td>{{ student.cgpa|default:"—" }}</td>
+            <td><span class="badge {% if student.status == 'placed' %}green{% else %}blue{% endif %}">{{ student.get_status_display }}</span></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="empty"><strong>No student profiles</strong>Student profiles will appear here.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

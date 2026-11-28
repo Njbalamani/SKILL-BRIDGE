@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Mentor Guidance · SkillBridge{% endblock %}
+{% block breadcrumb %}Mentor Guidance{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Mentor Guidance</h1><p>Your assignments, tasks, feedback and scheduled sessions with mentor names.</p></div>
+</div>
+
+<div class="card mb-20">
+  <div class="card-head"><div><div class="card-title">Assigned mentors</div><div class="card-sub">{{ assignments|length }} assignment(s)</div></div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Mentor</th><th>Title</th><th>Organisation</th><th>Status</th><th>Notes</th></tr></thead>
+      <tbody>
+        {% for assignment in assignments %}
+          <tr>
+            <td class="bold">{{ assignment.mentor.user.full_name }}</td>
+            <td>{{ assignment.mentor.title|default:"—" }}</td>
+            <td>{{ assignment.mentor.organisation|default:"—" }}</td>
+            <td><span class="badge {% if assignment.status == 'active' %}green{% else %}amber{% endif %}">{{ assignment.get_status_display }}</span></td>
+            <td class="small muted">{{ assignment.notes|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="empty"><strong>No mentor assignments</strong>Assignments appear once a mentor adds you.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="grid grid-3 mb-20">
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Tasks</div><div class="card-sub">Update status and add remarks</div></div></div>
+    {% for task in tasks %}
+      <div class="question-card">
+        <div class="flex between align-center gap-8 wrap mb-12"><span class="bold">{{ task.title }}</span><span class="badge {% if task.status == 'completed' %}green{% elif task.status == 'in_progress' %}blue{% else %}amber{% endif %}">{{ task.get_status_display }}</span></div>
+        {% if task.description %}<div class="small muted mb-12">{{ task.description|linebreaksbr }}</div>{% endif %}
+        <div class="tiny muted mb-12">Due: {{ task.due_date|date:"M d, Y"|default:"—" }} · Mentor: {{ task.mentor.user.full_name }}</div>
+        <form method="post" action="{% url 'mentors:update_task' pk=task.id %}">
+          {% csrf_token %}
+          <div class="field">
+            <label for="remarks-{{ task.id }}">Your remarks</label>
+            <textarea name="remarks" id="remarks-{{ task.id }}" rows="2">{{ task.student_remarks }}</textarea>
+          </div>
+          <button class="btn btn-secondary btn-sm" type="submit">{% if task.status == 'completed' %}Mark assigned{% else %}Mark complete{% endif %}</button>
+        </form>
+      </div>
+    {% empty %}
+      <div class="empty"><strong>No tasks</strong>Assigned tasks will appear here.</div>
+    {% endfor %}
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Feedback</div><div class="card-sub">Guidance shared by your mentors</div></div></div>
+    {% for item in feedback %}
+      <div class="question-card">
+        <div class="flex between align-center gap-8 wrap mb-12"><span class="badge blue">{{ item.rating }} / 5</span><span class="tiny muted">{{ item.created_at|date:"M d, Y" }}</span></div>
+        {% if item.strengths %}<div class="small mb-12"><span class="bold">Strengths:</span> {{ item.strengths|linebreaksbr }}</div>{% endif %}
+        {% if item.areas_to_improve %}<div class="small mb-12"><span class="bold">Improve:</span> {{ item.areas_to_improve|linebreaksbr }}</div>{% endif %}
+        {% if item.comments %}<div class="small muted mb-12">{{ item.comments|linebreaksbr }}</div>{% endif %}
+        <div class="tiny muted">Mentor: {{ item.mentor.user.full_name }}</div>
+      </div>
+    {% empty %}
+      <div class="empty"><strong>No feedback</strong>Mentor feedback will appear here.</div>
+    {% endfor %}
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="card-title">Sessions</div><div class="card-sub">Scheduled and completed mentoring sessions</div></div></div>
+    {% for item in sessions %}
+      <div class="question-card">
+        <div class="flex between align-center gap-8 wrap mb-12"><span class="bold">{{ item.topic|default:"Mentoring session" }}</span><span class="badge {% if item.status == 'completed' %}green{% elif item.status == 'cancelled' %}red{% else %}blue{% endif %}">{{ item.get_status_display }}</span></div>
+        <div class="small muted">{{ item.scheduled_at|date:"M d, Y H:i" }} · {{ item.duration_minutes }} minute(s)</div>
+        {% if item.meeting_link %}<div class="tiny mt-12"><a href="{{ item.meeting_link }}">Meeting link</a></div>{% endif %}
+        {% if item.notes %}<div class="small muted mt-12">{{ item.notes|linebreaksbr }}</div>{% endif %}
+        <div class="tiny muted mt-12">Mentor: {{ item.mentor.user.full_name }}</div>
+      </div>
+    {% empty %}
+      <div class="empty"><strong>No sessions</strong>Scheduled sessions will appear here.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
